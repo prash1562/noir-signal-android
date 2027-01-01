@@ -1,0 +1,34 @@
+[
+  {
+    "id": "all",
+    "label": "All Ranked"
+  },
+  {
+    "id": "autonomous-coding",
+    "label": "Autonomous Coding"
+  },
+  {
+    "id": "free-open",
+    "label": "Free / Open-Weight"
+  },
+  {
+    "id": "best-inr",
+    "label": "Best per ₹ (Value)"
+  },
+  {
+    "id": "low-memory",
+    "label": "Low-Memory / Edge"
+  },
+  {
+    "id": "reasoning",
+    "label": "Top Reasoning"
+  },
+  {
+    "id": "image-gen",
+    "label": "Image Gen"
+  },
+  {
+    "id": "following",
+    "label": "★ Following"
+  }
+]

@@ -1,0 +1,152 @@
+[
+  {
+    "id": "general-llm",
+    "pillar": "core",
+    "label": "LLM",
+    "metricLabel": "Agent Arena Index",
+    "unit": "pts",
+    "methodology": "LMArena crowdsourced pairwise human preference across 393M+ sessions.",
+    "sourceName": "LMArena",
+    "sourceUrl": "https://arena.ai/leaderboard"
+  },
+  {
+    "id": "coding",
+    "pillar": "developer",
+    "label": "Coding",
+    "metricLabel": "Coding Index / SWE",
+    "unit": "pts",
+    "methodology": "LMArena Coding Index & LiveCodeBench v6 Pass@1 on LeetCode/AtCoder/Codeforces.",
+    "sourceName": "LMArena / LiveCodeBench",
+    "sourceUrl": "https://arena.ai/leaderboard"
+  },
+  {
+    "id": "agentic-coding",
+    "pillar": "developer",
+    "label": "AI Agents",
+    "metricLabel": "SWE-bench Verified",
+    "unit": "%",
+    "methodology": "Vals AI standardized Mini-SWE-agent harness resolving real GitHub issues.",
+    "sourceName": "Vals AI",
+    "sourceUrl": "https://www.vals.ai/benchmarks/swebench"
+  },
+  {
+    "id": "image-gen",
+    "pillar": "generative",
+    "label": "Image Generation",
+    "metricLabel": "AA-Image-T2I Elo",
+    "unit": "Elo",
+    "methodology": "Artificial Analysis blind pairwise human preference votes (v2.1).",
+    "sourceName": "Artificial Analysis",
+    "sourceUrl": "https://artificialanalysis.ai/image/leaderboard/text-to-image"
+  },
+  {
+    "id": "video-gen",
+    "pillar": "generative",
+    "label": "Video Generation",
+    "metricLabel": "AA-Video-T2V Elo",
+    "unit": "Elo",
+    "methodology": "Artificial Analysis Text-to-Video v2.1 blind pairwise Elo.",
+    "sourceName": "Artificial Analysis",
+    "sourceUrl": "https://artificialanalysis.ai/video/leaderboard/text-to-video"
+  },
+  {
+    "id": "reasoning",
+    "pillar": "core",
+    "label": "Reasoning & Decision",
+    "metricLabel": "GPQA / Work Index",
+    "unit": "% / pts",
+    "methodology": "Graduate-level science, math reasoning (GPQA/AIME), and occupational decision judgment.",
+    "sourceName": "Artificial Analysis / LMArena",
+    "sourceUrl": "https://llm-stats.com/models/gpt-5.2-2025-12-11"
+  },
+  {
+    "id": "embedding",
+    "pillar": "developer",
+    "label": "Embeddings",
+    "metricLabel": "MTEB (eng, v2)",
+    "unit": "score",
+    "methodology": "Massive Text Embedding Benchmark (v2) mean score across retrieval & clustering.",
+    "sourceName": "Future AGI / MTEB",
+    "sourceUrl": "https://futureagi.com/blog/best-embedding-models-2025/"
+  },
+  {
+    "id": "reranking",
+    "pillar": "developer",
+    "label": "Reranking",
+    "metricLabel": "RAG Retrieval Tier",
+    "unit": "score",
+    "methodology": "Cross-encoder & multi-vector retrieval accuracy for production RAG.",
+    "sourceName": "Future AGI / MTEB",
+    "sourceUrl": "https://futureagi.com/blog/best-embedding-models-2025/"
+  },
+  {
+    "id": "tts",
+    "pillar": "generative",
+    "label": "Speech",
+    "metricLabel": "Voice & Live Translate",
+    "unit": "score",
+    "methodology": "Real-time voice synthesis, ASR, and multilingual speech-to-speech cadence.",
+    "sourceName": "Model Cards",
+    "sourceUrl": "https://qcode.cc/en/ai-model-releases-december-2026"
+  },
+  {
+    "id": "multimodal",
+    "pillar": "core",
+    "label": "Multimodal",
+    "metricLabel": "Multimodal Index",
+    "unit": "pts",
+    "methodology": "Vision-text reasoning across documents, diagrams, and MMMU-Pro.",
+    "sourceName": "LMArena / LLM Stats",
+    "sourceUrl": "https://arena.ai/leaderboard"
+  },
+  {
+    "id": "ocr",
+    "pillar": "specialized",
+    "label": "OCR",
+    "metricLabel": "Document Vision",
+    "unit": "pts",
+    "methodology": "Multimodal document parsing & structured extraction.",
+    "sourceName": "LMArena Multimodal",
+    "sourceUrl": "https://arena.ai/leaderboard"
+  },
+  {
+    "id": "3d-gen",
+    "pillar": "generative",
+    "label": "3D",
+    "metricLabel": "Arena 3D Index",
+    "unit": "pts",
+    "methodology": "LMArena 3D Generations leaderboard (launched Nov 24, 2026).",
+    "sourceName": "LMArena 3D",
+    "sourceUrl": "https://arena.ai/leaderboard"
+  },
+  {
+    "id": "robotics",
+    "pillar": "specialized",
+    "label": "Robotics",
+    "metricLabel": "Embodied Control",
+    "unit": "pts",
+    "methodology": "Vision-language-action policies & physical reasoning.",
+    "sourceName": "Research Releases",
+    "sourceUrl": "https://huggingface.co/papers"
+  },
+  {
+    "id": "slm",
+    "pillar": "specialized",
+    "label": "Small Models",
+    "metricLabel": "AA Eval / RAM",
+    "unit": "%",
+    "methodology": "Sub-40B models balancing local footprint and frontier reasoning.",
+    "sourceName": "Artificial Analysis / HF",
+    "sourceUrl": "https://huggingface.co/Qwen/Qwen4-35B-A3B"
+  },
+  {
+    "id": "open-weight",
+    "pillar": "specialized",
+    "label": "Open-weight Models",
+    "metricLabel": "Open Benchmark Index",
+    "unit": "pts",
+    "methodology": "Inspectable weights with permissive or open-weight licenses.",
+    "sourceName": "Hugging Face / Vals AI",
+    "sourceUrl": "https://huggingface.co/models"
+  }
+]

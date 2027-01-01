@@ -1,0 +1,18 @@
+[
+  {
+    "id": "core",
+    "label": "Core Intelligence"
+  },
+  {
+    "id": "developer",
+    "label": "Developer Intelligence"
+  },
+  {
+    "id": "generative",
+    "label": "Generative Intelligence"
+  },
+  {
+    "id": "specialized",
+    "label": "Specialized Intelligence"
+  }
+]

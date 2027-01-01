@@ -1,0 +1,113 @@
+[
+  {
+    "id": "seed-gpt63",
+    "title": "OpenAI GPT-6.3 Astra Introduces 24-Hour Persistent Mode",
+    "source": "launch",
+    "publisher": "OpenAI · Release Tracker",
+    "date": "2026-12-11",
+    "hotScore": 98,
+    "breaking": true,
+    "readTime": "4 min read",
+    "summary": "Flagship model featuring native audio, continuous video perception, and a 24-hour Persistent autonomous execution mode.",
+    "whyItMatters": "Moves frontier AI from reactive single-turn chat into continuous day-long background engineering and monitoring workflows.",
+    "url": "https://af.net/realtime/ai-model-releases-december-2026/",
+    "poster": "",
+    "tags": [
+      "Flagship",
+      "Multimodal",
+      "Autonomous",
+      "Agents"
+    ],
+    "reason": "Important global AI development",
+    "shortHook": "GPT-6.3 Astra aa gaya hai — aur yeh 24 ghante tak khud kaam kar sakta hai!",
+    "longAngle": "24-Hour Persistent Agents & Continuous Video: What GPT-6.3 Astra Changes"
+  },
+  {
+    "id": "seed-qwen4",
+    "title": "Qwen/Qwen4-35B-A3B Open-Weight MoE Runs Locally on 18 GB RAM",
+    "source": "huggingface",
+    "publisher": "Hugging Face · Qwen",
+    "date": "2026-12-04",
+    "hotScore": 96,
+    "breaking": false,
+    "readTime": "3 min read",
+    "summary": "Apache 2.0 open-weight multimodal MoE capable of running locally on 18 GB memory with updated Multi-Token Prediction.",
+    "whyItMatters": "Brings frontier-grade multimodal reasoning to consumer laptops and mid-range GPUs without cloud API lock-in.",
+    "url": "https://huggingface.co/Qwen/Qwen4-35B-A3B",
+    "poster": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/Qwen/Qwen4-35B-A3B.png",
+    "tags": [
+      "Open-Weight",
+      "Local AI",
+      "Apache 2.0"
+    ],
+    "reason": "Because you follow Open-Source Models",
+    "shortHook": "Sirf 18GB RAM mein chalne wala Qwen4-35B-A3B aa gaya hai — local AI ka naya king?",
+    "longAngle": "Running Qwen4-35B-A3B Locally: Speed, Multi-Token Prediction & Benchmarks"
+  },
+  {
+    "id": "seed-ergo",
+    "title": "Amazon Releases Ergo: First Open-Weight 1.1T MoE Coding Model",
+    "source": "launch",
+    "publisher": "Amazon Bedrock · AIFOD",
+    "date": "2026-12-01",
+    "hotScore": 95,
+    "breaking": false,
+    "readTime": "5 min read",
+    "summary": "Amazon's first open-weight model (55B active params, 1M context, 74.2 DeepSWE, $1/$3 per 1M tokens) built for agentic coding.",
+    "whyItMatters": "Signals hyperscaler entry into aggressive open-weight coding models priced for high-volume agent swarms.",
+    "url": "https://af.net/realtime/ai-model-releases-december-2026/",
+    "poster": "",
+    "tags": [
+      "Open-Weight",
+      "Coding",
+      "Agents"
+    ],
+    "reason": "Because you follow AI Coding Agents",
+    "shortHook": "Amazon ne apna pehla open-weight 1.1 Trillion AI model launch kar diya — pricing sirf $1!",
+    "longAngle": "Amazon Ergo Deep Dive: 55B Active MoE Architecture & Coding Benchmarks"
+  },
+  {
+    "id": "seed-ideogram46",
+    "title": "ideogram-ai/Ideogram-4.6-dev Hits #1 Trending on Hugging Face",
+    "source": "huggingface",
+    "publisher": "Hugging Face · Ideogram",
+    "date": "2026-12-09",
+    "hotScore": 93,
+    "breaking": false,
+    "readTime": "3 min read",
+    "summary": "9.3B open weights (bf16/fp8/nf4) for Precise Edit mode and high-typography visual generation.",
+    "whyItMatters": "Unlocks commercial-grade typography and image editing in local ComfyUI and Diffusers pipelines.",
+    "url": "https://huggingface.co/ideogram-ai/Ideogram-4.6-dev",
+    "poster": "https://cdn-thumbnails.huggingface.co/social-thumbnails/models/ideogram-ai/Ideogram-4.6-dev.png",
+    "tags": [
+      "Image Gen",
+      "9.3B",
+      "Trending"
+    ],
+    "reason": "Related to your Visual AI interests",
+    "shortHook": "Hugging Face par #1 trending: Ideogram 4.6 dev ab open-weights mein aa gaya hai!",
+    "longAngle": "Ideogram 4.6-dev Local Setup: FP8 vs NF4 Quality & Precise Edit Test"
+  },
+  {
+    "id": "seed-gemini4live",
+    "title": "Google Gemini 4 Live & Live Translate Ship Across 70+ Languages",
+    "source": "launch",
+    "publisher": "Google DeepMind",
+    "date": "2026-12-02",
+    "hotScore": 94,
+    "breaking": false,
+    "readTime": "4 min read",
+    "summary": "Real-time multimodal audio with sub-second latency, proactive video analysis, and 2,000+ preset synthetic voices.",
+    "whyItMatters": "Makes real-time multilingual video dubbing and live voice agents practical with natural conversational pacing.",
+    "url": "https://qcode.cc/en/ai-model-releases-december-2026",
+    "poster": "",
+    "tags": [
+      "Voice AI",
+      "Real-Time",
+      "Google"
+    ],
+    "reason": "Because you follow Multimodal AI",
+    "shortHook": "70+ languages mein real-time translation bina kisi lag ke — Gemini 4 Live Translate test!",
+    "longAngle": "Gemini 4 Live Translate vs Traditional Dubbing: Latency & Voice Preservation"
+  }
+]

@@ -1,0 +1,184 @@
+[
+  {
+    "id": "arena-agent",
+    "name": "Agent Arena Index",
+    "category": "General & Agentic LLMs",
+    "methodology": "Blind pairwise human preference on real multi-step web, bash, and tool-use sessions.",
+    "sampleSize": "393,412,651+ total Arena sessions",
+    "status": "Independent",
+    "url": "https://arena.ai/leaderboard",
+    "topEntries": [
+      {
+        "model": "Claude Fable 5.2 (Max)",
+        "score": "1,433",
+        "date": "2026-12-16"
+      },
+      {
+        "model": "Claude Opus 5.5 (Max)",
+        "score": "1,361",
+        "date": "2026-12-16"
+      },
+      {
+        "model": "GPT-6.3 Astra (Max)",
+        "score": "1,340",
+        "date": "2026-12-16"
+      }
+    ]
+  },
+  {
+    "id": "swe-verified",
+    "name": "SWE-bench Verified",
+    "category": "Agentic Coding & SWE Agents",
+    "methodology": "Standardized Mini-SWE-agent harness resolving 500 real-world Python GitHub issues.",
+    "sampleSize": "500 verified tasks",
+    "status": "Independent (Vals AI)",
+    "url": "https://www.vals.ai/benchmarks/swebench",
+    "topEntries": [
+      {
+        "model": "Claude Opus 5",
+        "score": "97.00% ($1.29/test)",
+        "date": "2026-09-01"
+      },
+      {
+        "model": "DeepSeek V4 Pro 0813",
+        "score": "96.40% ($0.10/test)",
+        "date": "2026-09-01"
+      },
+      {
+        "model": "GPT-5.6 Sol",
+        "score": "96.20% ($1.15/test)",
+        "date": "2026-09-01"
+      }
+    ]
+  },
+  {
+    "id": "swe-pro",
+    "name": "SWE-bench Pro",
+    "category": "Uncontaminated Coding",
+    "methodology": "Scale AI SEAL Lab private commit histories with 250-turn limit to prevent training contamination.",
+    "sampleSize": "Private codebase tasks",
+    "status": "Independent (Scale SEAL)",
+    "url": "https://codeant.ai/blogs/swe-bench-scores",
+    "topEntries": [
+      {
+        "model": "GPT-5.3 Codex",
+        "score": "57.0%",
+        "date": "2026-04-13"
+      },
+      {
+        "model": "GPT-5.2",
+        "score": "55.6%",
+        "date": "2025-12-11"
+      },
+      {
+        "model": "Claude Opus 4.6",
+        "score": "45.9%",
+        "date": "2026-04-13"
+      }
+    ]
+  },
+  {
+    "id": "livecodebench-v6",
+    "name": "LiveCodeBench v6",
+    "category": "Competitive Programming",
+    "methodology": "Pass@1 across LeetCode, AtCoder, and Codeforces problems (May 2023 – Apr 2025).",
+    "sampleSize": "1,055 problems (454 default window)",
+    "status": "Official / Provider Note",
+    "url": "https://livecodebench.github.io/leaderboard.html",
+    "topEntries": [
+      {
+        "model": "DeepSeek V4 Pro (Max)",
+        "score": "93.5% (Provider Card)",
+        "date": "2026-10-01"
+      },
+      {
+        "model": "Gemini 3 Pro Preview (High)",
+        "score": "91.7% (AA Independent)",
+        "date": "2026-10-01"
+      },
+      {
+        "model": "o4-mini (High)",
+        "score": "80.2% (Official v6)",
+        "date": "2025-08-01"
+      }
+    ]
+  },
+  {
+    "id": "aa-image-t2i",
+    "name": "AA-Image-T2I v2.1",
+    "category": "Image Generation",
+    "methodology": "Blind pairwise human preference Elo across text-to-image prompts.",
+    "sampleSize": "6,000–18,000+ votes per model",
+    "status": "Independent",
+    "url": "https://artificialanalysis.ai/image/leaderboard/text-to-image",
+    "topEntries": [
+      {
+        "model": "GPT Image 2.6 Sunburst",
+        "score": "1,264 ± 13 Elo",
+        "date": "2026-12-15"
+      },
+      {
+        "model": "GPT Image 2.6 Flare",
+        "score": "1,228 ± 11 Elo",
+        "date": "2026-12-15"
+      },
+      {
+        "model": "FLUX 3.1 Image (Fast)",
+        "score": "1,186 ± 12 Elo",
+        "date": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "id": "aa-video-t2v",
+    "name": "AA-Video-T2V v2.1",
+    "category": "Video Generation",
+    "methodology": "Blind pairwise Elo on text-to-video generation with/without audio.",
+    "sampleSize": "3,600–11,000+ votes per model",
+    "status": "Independent",
+    "url": "https://artificialanalysis.ai/video/leaderboard/text-to-video",
+    "topEntries": [
+      {
+        "model": "MiniMax H3 (768p)",
+        "score": "1,161 ± 11 Elo",
+        "date": "2026-12-15"
+      },
+      {
+        "model": "P-Video-2-Pro",
+        "score": "1,126 ± 12 Elo",
+        "date": "2026-12-15"
+      },
+      {
+        "model": "Dreamina Seedance 2.5 Flash",
+        "score": "1,117 ± 13 Elo",
+        "date": "2026-12-15"
+      }
+    ]
+  },
+  {
+    "id": "mteb-v2",
+    "name": "MTEB (eng & multilingual, v2)",
+    "category": "Embeddings & RAG",
+    "methodology": "Retrieval, clustering, and semantic similarity across English & multilingual corpora.",
+    "sampleSize": "Multi-task retrieval suite",
+    "status": "Independent",
+    "url": "https://futureagi.com/blog/best-embedding-models-2025/",
+    "topEntries": [
+      {
+        "model": "Qwen3-Embedding-8B",
+        "score": "75.23 (eng, v2)",
+        "date": "2026-10-14"
+      },
+      {
+        "model": "harrier-oss-v1-27b",
+        "score": "74.27 (Multilingual, v2)",
+        "date": "2026-10-14"
+      },
+      {
+        "model": "gemini-embedding-001",
+        "score": "73.30 (eng, v2)",
+        "date": "2026-10-14"
+      }
+    ]
+  }
+]

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Deep matte obsidian base -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="108"
+                android:startX="54"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF121318" android:offset="0.0" />
+                <item android:color="#FF0E0F13" android:offset="0.56" />
+                <item android:color="#FF0A0B0E" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Rich luminous Antique Gold -> Champagne bottom-up radial glow (visible across circle, squircle & rounded masks) -->
+    <path android:pathData="M0,22 L108,22 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="54"
+                android:centerY="92"
+                android:gradientRadius="52"
+                android:type="radial">
+                <item android:color="#D9F0D8A0" android:offset="0.0" />
+                <item android:color="#99C6A15B" android:offset="0.30" />
+                <item android:color="#3B9E7B3B" android:offset="0.65" />
+                <item android:color="#00101114" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Wide warm lower horizon wash catching the lower rim edge -->
+    <path android:pathData="M0,54 L108,54 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="54"
+                android:startX="54"
+                android:startY="94"
+                android:type="linear">
+                <item android:color="#78C6A15B" android:offset="0.0" />
+                <item android:color="#26C6A15B" android:offset="0.52" />
+                <item android:color="#00101114" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle architectural blueprint coordinate grid (Concept B geometry) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M30,14 L30,94 M42,14 L42,94 M54,14 L54,94 M66,14 L66,94 M78,14 L78,94"
+        android:strokeWidth="0.45"
+        android:strokeColor="#22EAE5DA" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M14,30 L94,30 M14,42 L94,42 M14,54 L94,54 M14,66 L94,66 M14,78 L94,78"
+        android:strokeWidth="0.45"
+        android:strokeColor="#22EAE5DA" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M18,18 L90,90 M90,18 L18,90"
+        android:strokeWidth="0.45"
+        android:strokeColor="#1CEAE5DA" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,23 A31,31 0 1,1 53.99,23 Z M54,34 A20,20 0 1,1 53.99,34 Z"
+        android:strokeWidth="0.5"
+        android:strokeColor="#1FEAE5DA" />
+
+    <!-- Top matte fade so grid vanishes gracefully near the top -->
+    <path android:pathData="M0,0 L108,0 L108,42 L0,42 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="54"
+                android:endY="42"
+                android:startX="54"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#8C0B0C0F" android:offset="0.0" />
+                <item android:color="#000B0C0F" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

@@ -1,0 +1,16 @@
+# NOIR SIGNAL (.clinerules)
+
+Read `AGENTS.md` and `docs/SETUP_GUIDE.md` first for full architecture and setup details.
+
+Core rules:
+- Genuine native Android app (`com.aioutofbox.radar`, v4.11.0 / versionCode 65): Kotlin 2.0.21 + Jetpack Compose + Material 3 + Hilt + Room + DataStore + Retrofit + Coil + WorkManager + Media3. Never add WebView/HTML/JS/Capacitor/TWA.
+- GitHub `main` ships 10 native destinations (the private creator Studio section is intentionally excluded on `main`; `ACTION_SEND` routes to Search).
+- Icons: use ONLY `NoirIcons` (`presentation/theme/NoirIcons.kt`). Do NOT use stock Material `Icons.*`.
+- Theming: use `NoirTheme` / `NoirDesignSystem` / `NoirPalettes` / `NoirType` tokens only — no hardcoded hex colors in screens/components. Keep all 6 themes (including `JOYRIDE` Night Drive) working.
+- Layouts: preserve `DensityMode.EDITORIAL`, `DensityMode.MINIMAL`, and `DensityMode.COMPACT`.
+- Floating dock (`NoirFloatingDock`): exactly 4 icon-only tabs (`Home`, `Live`, `Rankings`, `Saved`), zero `+` button, zero text labels, reversible `DockStyle` (`LIQUID_GLASS` 68×260dp bright gradient button default / `CLASSIC` 64dp), `shellShadow`/`dropletGlow*` = `Color.Transparent`, instant `scrollToPage`, `drawWithCache` + GPU `translate(...)`, keep `onReselect` scroll-to-top.
+- Performance: scope `collectAsState()` to leaf/tab composables, keep `beyondViewportPageCount = 0`, provide `key` & `contentType` in `LazyColumn`s, no idle `rememberInfiniteTransition` background loops.
+- Preserve Easter eggs (`DockCipherTracker` + `SignalKeeperBadge`, `CuteOwlReadingIllustration` / `NightOwlGreetingCard`) and `NoirMiniAudioBar` bottom clearance.
+- Security: never commit `*.jks`, `*.keystore`, `local.properties`, `google-services.json`, `*.apk`, `*.aab`, or secrets. Release signing uses `NOIR_KEYSTORE_PATH`, `NOIR_KEYSTORE_PASSWORD`, `NOIR_KEY_ALIAS`, `NOIR_KEY_PASSWORD`.
+- FCM: no Firebase project/backend exists yet — see `docs/FCM_BACKEND_SETUP.md`. Do not fake server push with timers.
+- Build/test command: `gradle --no-daemon :app:testDebugUnitTest` (or `./gradlew` if wrapper generated). Always verify tests pass before finishing.

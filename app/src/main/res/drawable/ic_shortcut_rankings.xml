@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- High-contrast launcher shortcut icon: Rankings (obsidian disc + 3-bar leaderboard). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#101114"
+        android:pathData="M0,0h48v48h-48z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24,24m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0"
+        android:strokeWidth="1.2"
+        android:strokeColor="#3A3122" />
+    <!-- Left #2 bar -->
+    <path
+        android:fillColor="#EAE5DA"
+        android:pathData="M14,22 L19.5,22 L19.5,33 L14,33 Z" />
+    <!-- Center #1 gold bar -->
+    <path
+        android:fillColor="#E2BE74"
+        android:pathData="M21.25,14.5 L26.75,14.5 L26.75,33 L21.25,33 Z" />
+    <!-- Right #3 bar -->
+    <path
+        android:fillColor="#B9BEC4"
+        android:pathData="M28.5,26 L34,26 L34,33 L28.5,33 Z" />
+    <!-- Baseline hairline -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M12.5,34.5 L35.5,34.5"
+        android:strokeWidth="1.6"
+        android:strokeColor="#C6A15B"
+        android:strokeLineCap="round" />
+</vector>

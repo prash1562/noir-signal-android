@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_live"
+        android:shortcutId="live_wire"
+        android:shortcutShortLabel="@string/shortcut_live">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="noirsignal://section/live"
+            android:targetClass="com.aioutofbox.radar.MainActivity"
+            android:targetPackage="com.aioutofbox.radar" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_briefing"
+        android:shortcutId="briefing"
+        android:shortcutShortLabel="@string/shortcut_briefing">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="noirsignal://section/briefing"
+            android:targetClass="com.aioutofbox.radar.MainActivity"
+            android:targetPackage="com.aioutofbox.radar" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_rankings"
+        android:shortcutId="rankings"
+        android:shortcutShortLabel="@string/shortcut_rankings">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="noirsignal://section/rankings"
+            android:targetClass="com.aioutofbox.radar.MainActivity"
+            android:targetPackage="com.aioutofbox.radar" />
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_saved"
+        android:shortcutId="saved"
+        android:shortcutShortLabel="@string/shortcut_saved">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="noirsignal://section/saved"
+            android:targetClass="com.aioutofbox.radar.MainActivity"
+            android:targetPackage="com.aioutofbox.radar" />
+    </shortcut>
+</shortcuts>

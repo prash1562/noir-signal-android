@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- High-contrast launcher shortcut icon: Live Wire (obsidian disc + gold & bone signal glyph). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#101114"
+        android:pathData="M0,0h48v48h-48z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24,24m-20,0a20,20 0,1 1,40 0a20,20 0,1 1,-40 0"
+        android:strokeWidth="1.2"
+        android:strokeColor="#3A3122" />
+    <!-- Outer signal arcs -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M15.8,31.2 A11.2,11.2 0 0,1 15.8,16.8"
+        android:strokeWidth="2.4"
+        android:strokeColor="#EAE5DA"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32.2,16.8 A11.2,11.2 0 0,1 32.2,31.2"
+        android:strokeWidth="2.4"
+        android:strokeColor="#EAE5DA"
+        android:strokeLineCap="round" />
+    <!-- Inner gold arcs -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M19.3,28.1 A6.2,6.2 0 0,1 19.3,19.9"
+        android:strokeWidth="2.4"
+        android:strokeColor="#C6A15B"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M28.7,19.9 A6.2,6.2 0 0,1 28.7,28.1"
+        android:strokeWidth="2.4"
+        android:strokeColor="#C6A15B"
+        android:strokeLineCap="round" />
+    <!-- Center gold live core -->
+    <path
+        android:fillColor="#E2BE74"
+        android:pathData="M24,24m-2.7,0a2.7,2.7 0,1 1,5.4 0a2.7,2.7 0,1 1,-5.4 0" />
+</vector>

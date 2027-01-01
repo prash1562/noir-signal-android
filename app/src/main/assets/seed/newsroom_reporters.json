@@ -1,0 +1,74 @@
+[
+  {
+    "id": "A",
+    "name": "AI Research Intelligence",
+    "scope": "arXiv · OpenReview · Labs",
+    "schedule": "20–30m",
+    "status": "ACTIVE",
+    "discovered": 0
+  },
+  {
+    "id": "B",
+    "name": "LLM & Model Intelligence",
+    "scope": "Hugging Face · Release Blogs",
+    "schedule": "10–20m",
+    "status": "ACTIVE",
+    "discovered": 0
+  },
+  {
+    "id": "C",
+    "name": "Developer & Coding",
+    "scope": "GitHub · IDEs · Changelogs",
+    "schedule": "10–20m",
+    "status": "ACTIVE",
+    "discovered": 0
+  },
+  {
+    "id": "D",
+    "name": "AI Agent Intelligence",
+    "scope": "SWE · Browser · Multi-Agent",
+    "schedule": "10–20m",
+    "status": "ACTIVE",
+    "discovered": 0
+  },
+  {
+    "id": "E",
+    "name": "Generative Media",
+    "scope": "Image · Video · Audio · 3D",
+    "schedule": "20–30m",
+    "status": "ACTIVE",
+    "discovered": 0
+  },
+  {
+    "id": "F",
+    "name": "AI Industry Intelligence",
+    "scope": "Launches · M&A · Pricing",
+    "schedule": "20–45m",
+    "status": "ACTIVE",
+    "discovered": 0
+  },
+  {
+    "id": "G",
+    "name": "Hardware & Infra",
+    "scope": "NVIDIA · AMD · TPU · Cloud",
+    "schedule": "30–45m",
+    "status": "ACTIVE",
+    "discovered": 0
+  },
+  {
+    "id": "H",
+    "name": "AI Security Intelligence",
+    "scope": "CVEs · Red-Team · Privacy",
+    "schedule": "10–15m",
+    "status": "ACTIVE",
+    "discovered": 0
+  },
+  {
+    "id": "I",
+    "name": "Emerging Tech",
+    "scope": "Robotics · Edge · SLMs · Quantum",
+    "schedule": "45–60m",
+    "status": "ACTIVE",
+    "discovered": 0
+  }
+]

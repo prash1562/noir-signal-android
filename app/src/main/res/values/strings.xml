@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NOIR SIGNAL</string>
+    <string name="widget_name">NOIR SIGNAL Wire</string>
+    <string name="widget_description">Live AI intelligence headlines, breaking releases, and quick refresh directly on your home screen.</string>
+    <string name="shortcut_live">Live Wire</string>
+    <string name="shortcut_briefing">Briefing</string>
+    <string name="shortcut_rankings">Rankings</string>
+    <string name="shortcut_saved">Saved</string>
+
+    <!-- 4 Purpose-Built Notification Channels -->
+    <string name="notif_channel_breaking_name">Breaking Intelligence</string>
+    <string name="notif_channel_breaking_desc">Urgent, high-impact AI breakthroughs and major launches</string>
+    <string name="notif_channel_updates_name">AI &amp; Technology Updates</string>
+    <string name="notif_channel_updates_desc">New models, developer tools, repositories, and research papers</string>
+    <string name="notif_channel_briefing_sched_name">Daily Briefing</string>
+    <string name="notif_channel_briefing_sched_desc">Scheduled executive intelligence digests and audio editions</string>
+    <string name="notif_channel_system_name">System Updates</string>
+    <string name="notif_channel_system_desc">Important app status and audio briefing playback controls</string>
+</resources>

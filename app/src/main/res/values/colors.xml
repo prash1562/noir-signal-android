@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="obsidian">#101114</color>
+    <color name="card_surface">#1B1D21</color>
+    <color name="graphite">#24262A</color>
+    <color name="bone_white">#EAE5DA</color>
+    <color name="ivory">#F3F0E9</color>
+    <color name="antique_gold">#C6A15B</color>
+    <color name="oxblood">#651F32</color>
+    <color name="platinum">#B9BEC4</color>
+</resources>

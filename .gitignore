@@ -1,0 +1,49 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+app/build/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.iws
+*.ipr
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+
+# Keystores & Signing (NEVER commit)
+*.keystore
+*.jks
+*.p12
+*.pk8
+*.pem
+*.idsig
+keystore.properties
+
+# Firebase / Credentials (NEVER commit)
+google-services.json
+**/google-services.json
+*service-account*.json
+.env
+.env.*
+
+# Build Artifacts / Binaries
+*.apk
+!releases/NOIR_SIGNAL_latest_release.apk
+*.aab
+*.ap_
+*.dex
+*.hprof
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.vscode/settings.json

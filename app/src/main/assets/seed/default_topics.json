@@ -1,0 +1,38 @@
+[
+  {
+    "id": "t-llm",
+    "name": "Large Language Models",
+    "followed": true,
+    "desc": "Frontier & open-weight LLM launches"
+  },
+  {
+    "id": "t-gh",
+    "name": "AI GitHub Breakouts",
+    "followed": true,
+    "desc": "Fast-rising open-source repos & tools"
+  },
+  {
+    "id": "t-agents",
+    "name": "AI Coding Agents",
+    "followed": true,
+    "desc": "Autonomous coding, MCP & tool use"
+  },
+  {
+    "id": "t-local",
+    "name": "Local Inference & GGUF",
+    "followed": true,
+    "desc": "Consumer GPU & Apple Silicon models"
+  },
+  {
+    "id": "t-vision",
+    "name": "Multimodal & Image Gen",
+    "followed": false,
+    "desc": "Video, 3D vision & diffusion weights"
+  },
+  {
+    "id": "t-research",
+    "name": "Research & Daily Papers",
+    "followed": false,
+    "desc": "arXiv & Hugging Face Daily Papers"
+  }
+]
