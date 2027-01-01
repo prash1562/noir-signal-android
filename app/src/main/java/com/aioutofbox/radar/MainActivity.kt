@@ -484,6 +484,7 @@ private fun NoirSignalRootApp(
                     val briefingMins by mainVm.briefingMinutes.collectAsState()
                     val briefingSections by mainVm.briefingSections.collectAsState()
                     val audioState by mainVm.audioState.collectAsState()
+                    val voiceState by mainVm.kittenVoiceState.collectAsState()
                     BriefingScreen(
                         sections = briefingSections,
                         durationMinutes = briefingMins,
@@ -498,6 +499,14 @@ private fun NoirSignalRootApp(
                         onPlayStory = mainVm::playStoryAudio,
                         onOpenStory = { navController.navigate(NoirRoutes.articleRoute(it.id)) },
                         onBack = { navController.popBackStack() },
+                        voiceState = voiceState,
+                        activeVoiceEngine = prefs.briefingVoiceEngine,
+                        selectedVoiceKey = prefs.kittenVoiceKey,
+                        onDownloadVoice = mainVm::downloadKittenVoice,
+                        onCancelVoiceDownload = mainVm::cancelKittenVoiceDownload,
+                        onDeleteVoice = mainVm::deleteKittenVoice,
+                        onSelectKittenVoice = mainVm::selectKittenVoice,
+                        onSelectSystemVoice = mainVm::selectSystemVoice,
                     )
                 }
 
@@ -541,6 +550,7 @@ private fun NoirSignalRootApp(
                     val cacheBytes by mainVm.cacheBytes.collectAsState()
                     val isOnline by mainVm.isOnline.collectAsState()
                     val notifEnabled by mainVm.notificationsEnabled.collectAsState()
+                    val voiceState by mainVm.kittenVoiceState.collectAsState()
                     LaunchedEffect(Unit) { mainVm.refreshSystemStatus() }
                     SettingsScreen(
                         prefs = prefs,
@@ -568,6 +578,12 @@ private fun NoirSignalRootApp(
                         onBack = { navController.popBackStack() },
                         refreshRateBadge = refreshRateBadge,
                         isPowerSaveLocked = isPowerSaveLocked,
+                        voiceState = voiceState,
+                        onDownloadVoice = mainVm::downloadKittenVoice,
+                        onCancelVoiceDownload = mainVm::cancelKittenVoiceDownload,
+                        onDeleteVoice = mainVm::deleteKittenVoice,
+                        onSelectKittenVoice = mainVm::selectKittenVoice,
+                        onSelectSystemVoice = mainVm::selectSystemVoice,
                     )
                 }
 
@@ -602,6 +618,16 @@ private fun NoirSignalRootApp(
                         onBack = { navController.popBackStack() },
                     )
                 }
+            }
+
+            val showVoicePrompt by mainVm.showVoicePrompt.collectAsState()
+            if (showVoicePrompt) {
+                com.aioutofbox.radar.presentation.components.KittenVoicePromptSheet(
+                    listenCount = prefs.briefingListenCount,
+                    onDownloadNow = mainVm::downloadKittenVoice,
+                    onNotNow = { mainVm.dismissVoicePrompt(neverAsk = false) },
+                    onNeverAsk = { mainVm.dismissVoicePrompt(neverAsk = true) },
+                )
             }
 
             SnackbarHost(

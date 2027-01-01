@@ -43,7 +43,9 @@ import androidx.compose.ui.unit.dp
 import com.aioutofbox.radar.domain.engine.BriefingSection
 import com.aioutofbox.radar.domain.model.Story
 import com.aioutofbox.radar.platform.audio.BriefingAudioState
+import com.aioutofbox.radar.platform.audio.KittenVoiceState
 import com.aioutofbox.radar.platform.util.PlatformUtils
+import com.aioutofbox.radar.presentation.components.KittenVoiceCard
 import com.aioutofbox.radar.presentation.components.StatusPill
 import com.aioutofbox.radar.presentation.theme.NoirTheme
 import com.aioutofbox.radar.presentation.theme.NoirIcons
@@ -63,6 +65,14 @@ fun BriefingScreen(
     onPlayStory: (Story) -> Unit,
     onOpenStory: (Story) -> Unit,
     onBack: () -> Unit,
+    voiceState: KittenVoiceState = KittenVoiceState(),
+    activeVoiceEngine: String = "kitten",
+    selectedVoiceKey: String = "eleanor",
+    onDownloadVoice: () -> Unit = {},
+    onCancelVoiceDownload: () -> Unit = {},
+    onDeleteVoice: () -> Unit = {},
+    onSelectKittenVoice: (String) -> Unit = {},
+    onSelectSystemVoice: () -> Unit = {},
 ) {
     val palette = NoirTheme.palette
     val context = LocalContext.current
@@ -143,6 +153,21 @@ fun BriefingScreen(
                 }
             }
 
+            // On-demand Kitten TTS 2 Pico (Eleanor) voice control card
+            item {
+                KittenVoiceCard(
+                    voiceState = voiceState,
+                    activeEngine = activeVoiceEngine,
+                    selectedVoiceKey = selectedVoiceKey,
+                    onDownload = onDownloadVoice,
+                    onCancelDownload = onCancelVoiceDownload,
+                    onDelete = onDeleteVoice,
+                    onSelectKittenVoice = onSelectKittenVoice,
+                    onSelectSystemVoice = onSelectSystemVoice,
+                    compact = true,
+                )
+            }
+
             // Native Media3 Audio Player Card
             item {
                 Surface(
@@ -154,7 +179,13 @@ fun BriefingScreen(
                     Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("MEDIA3 AUDIO INTELLIGENCE", style = MaterialTheme.typography.labelSmall, color = palette.accentPrimary)
+                                Text(
+                                    "MEDIA3 · ${audioState.activeVoiceLabel.uppercase()}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.accentPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     audioState.currentTitle,

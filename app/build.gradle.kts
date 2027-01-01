@@ -15,8 +15,12 @@ android {
         applicationId = "com.aioutofbox.radar"
         minSdk = 24
         targetSdk = 35
-        versionCode = 68
-        versionName = "4.12.0"
+        versionCode = 69
+        versionName = "4.13.0"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -137,6 +141,8 @@ dependencies {
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
     implementation(libs.media3.common)
+
+    implementation(libs.onnxruntime.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

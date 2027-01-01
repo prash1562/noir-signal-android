@@ -26,3 +26,7 @@
 
 # Media3
 -keep class androidx.media3.** { *; }
+
+# ONNX Runtime Android (Kitten TTS 2 Pico)
+-keep class ai.onnxruntime.** { *; }
+-dontwarn ai.onnxruntime.**

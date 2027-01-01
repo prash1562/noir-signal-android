@@ -27,6 +27,9 @@ import com.aioutofbox.radar.domain.model.Topic
 import com.aioutofbox.radar.domain.model.UserPreferences
 import com.aioutofbox.radar.platform.audio.BriefingAudioController
 import com.aioutofbox.radar.platform.audio.BriefingAudioState
+import com.aioutofbox.radar.platform.audio.KittenVoiceManager
+import com.aioutofbox.radar.platform.audio.KittenVoicePromptPolicy
+import com.aioutofbox.radar.platform.audio.KittenVoiceState
 import com.aioutofbox.radar.platform.notification.NoirNotificationManager
 import com.aioutofbox.radar.platform.notification.NotificationDiagnostics
 import com.aioutofbox.radar.platform.util.PlatformUtils
@@ -43,7 +46,10 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -116,7 +122,13 @@ class MainViewModel @Inject constructor(
     private val prefsStore: NoirPreferencesDataStore,
     private val notificationManager: NoirNotificationManager,
     val audioController: BriefingAudioController,
+    val kittenVoiceManager: KittenVoiceManager,
 ) : ViewModel() {
+
+    val kittenVoiceState: StateFlow<KittenVoiceState> = kittenVoiceManager.state
+
+    private val _showVoicePrompt = MutableStateFlow(false)
+    val showVoicePrompt: StateFlow<Boolean> = _showVoicePrompt.asStateFlow()
 
     val preferences: StateFlow<UserPreferences> = prefsStore.preferences
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UserPreferences())
@@ -206,6 +218,7 @@ class MainViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             sessionSeenSnapshot.value = prefsStore.seenStoryIds.first()
+            kittenVoiceManager.refreshState()
             repo.ensureSeeded()
             refreshCacheSize()
             refreshNotificationDiagnostics()
@@ -214,6 +227,24 @@ class MainViewModel @Inject constructor(
             if (prefs.autoRefresh && !prefs.offlineOnlyMode) {
                 syncNow(silent = true)
             }
+        }
+        viewModelScope.launch {
+            prefsStore.preferences
+                .map { it.briefingListenCount }
+                .distinctUntilChanged()
+                .drop(1)
+                .collect { count ->
+                    val p = prefsStore.preferences.first()
+                    if (KittenVoicePromptPolicy.shouldPrompt(
+                            isInstalled = kittenVoiceManager.isReady(),
+                            neverAskAgain = p.voicePromptNeverAsk,
+                            listenCount = count,
+                            dismissCount = p.voicePromptDismissCount,
+                        )
+                    ) {
+                        _showVoicePrompt.value = true
+                    }
+                }
         }
     }
 
@@ -536,11 +567,52 @@ class MainViewModel @Inject constructor(
             _toastMessage.value = "No stories available for briefing"
             return
         }
+        viewModelScope.launch { prefsStore.incrementBriefingListenCount() }
         audioController.playQueue(queue, 0)
     }
 
     fun playStoryAudio(story: Story) {
+        viewModelScope.launch { prefsStore.incrementBriefingListenCount() }
         audioController.playStory(story)
+    }
+
+    // Kitten TTS 2 Pico (Eleanor) On-Demand Voice Actions
+    fun downloadKittenVoice() {
+        _showVoicePrompt.value = false
+        viewModelScope.launch { prefsStore.setBriefingVoiceEngine("kitten") }
+        kittenVoiceManager.startDownload()
+        _toastMessage.value = "Downloading Eleanor (~13.5 MB)…"
+    }
+
+    fun cancelKittenVoiceDownload() {
+        kittenVoiceManager.cancelDownload()
+        _toastMessage.value = "Voice download cancelled"
+    }
+
+    fun deleteKittenVoice() {
+        kittenVoiceManager.deleteModel()
+        viewModelScope.launch { prefsStore.setBriefingVoiceEngine("system") }
+        _toastMessage.value = "Kitten Pico voice removed — using System Default"
+    }
+
+    fun selectKittenVoice(key: String) {
+        viewModelScope.launch {
+            prefsStore.setBriefingVoiceEngine("kitten")
+            prefsStore.setKittenVoiceKey(key)
+            _toastMessage.value = "Reporter voice: ${KittenVoiceManager.voiceDisplayName(key)}"
+        }
+    }
+
+    fun selectSystemVoice() {
+        viewModelScope.launch {
+            prefsStore.setBriefingVoiceEngine("system")
+            _toastMessage.value = "Reporter voice: System Default"
+        }
+    }
+
+    fun dismissVoicePrompt(neverAsk: Boolean) {
+        _showVoicePrompt.value = false
+        viewModelScope.launch { prefsStore.dismissVoicePrompt(neverAsk) }
     }
 
     // Theme & Settings Actions
@@ -665,6 +737,7 @@ class ArticleViewModel @Inject constructor(
     }
 
     fun playAudio(story: Story) {
+        viewModelScope.launch { prefsStore.incrementBriefingListenCount() }
         audioController.playStory(story)
     }
 }

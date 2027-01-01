@@ -2,7 +2,7 @@
   <img src="docs/assets/noir_signal_logo.png" alt="NOIR SIGNAL Logo" width="112" />
 </p>
 
-# NOIR SIGNAL — Native Android App (`v4.12.0`)
+# NOIR SIGNAL — Native Android App (`v4.13.0`)
 
 <p align="center">
   <img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 2.0.21" />
@@ -17,20 +17,22 @@ A genuine, dedicated Android AI & technology intelligence publication built with
 
 ---
 
-## Download (`v4.12.0`)
+## Download (`v4.13.0`)
 
-[![Download Release APK](https://img.shields.io/badge/Download_Release_APK-v4.12.0-C6A15B?style=for-the-badge&logo=android&logoColor=101114)](https://github.com/prash1562/noir-signal-android/blob/main/releases/NOIR_SIGNAL_latest_release.apk?raw=true)
+[![Download Release APK](https://img.shields.io/badge/Download_Release_APK-v4.13.0-C6A15B?style=for-the-badge&logo=android&logoColor=101114)](https://github.com/prash1562/noir-signal-android/blob/main/releases/NOIR_SIGNAL_latest_release.apk?raw=true)
 
-- **Direct install:** Only the signed **`NOIR_SIGNAL_latest_release.apk`** (`v4.12.0`, Android 7.0+, R8-minified, resource-shrunk, `4.7 MB`) is published.
-- **SHA-256:** `62807c9be691c0d23d8b2387401802e25056bae2955b4ccff1b480c9abf6cdd7`
+- **Direct install:** Only the signed **`NOIR_SIGNAL_latest_release.apk`** (`v4.13.0`, Android 7.0+, R8-minified, resource-shrunk, `34.8 MB`) is published.
+  - *Note:* Includes ONNX Runtime Android CPU libraries (`arm64-v8a` + `armeabi-v7a`). The **Kitten TTS 2 Pico (`Eleanor`)** voice weights (`~13.5 MB`) are **never bundled or auto-downloaded** — you opt in inside the app.
+- **SHA-256:** `ad21c1b61b6ca1afadca757b7151a189da3f1ca1b4b8678afa5deaf0e5613bd7`
 - No `.aab` App Bundle, debug APK, or unsigned APK is distributed on GitHub.
-- [View Release Notes → `v4.12.0`](https://github.com/prash1562/noir-signal-android/releases/tag/v4.12.0)
+- [View Release Notes → `v4.13.0`](https://github.com/prash1562/noir-signal-android/releases/tag/v4.13.0)
 
 ---
 
 ## Highlights
 
-- **Package & Version:** `com.aioutofbox.radar` · `v4.12.0` (`versionCode = 68`) · `minSdk 24` / `targetSdk 35` / `compileSdk 35`
+- **Package & Version:** `com.aioutofbox.radar` · `v4.13.0` (`versionCode = 69`) · `minSdk 24` / `targetSdk 35` / `compileSdk 35`
+- **On-Device AI Briefing Reporter — Kitten TTS 2 Pico (`Eleanor`):** Genuine on-device **7.2M-parameter ONNX** neural voice (`KittenML/kitten-tts-2-pico`, Apache 2.0, `24 kHz` mono) with a **pure Kotlin Misaki English G2P** frontend (zero PyTorch, zero GPL eSpeak-NG). Model weights (`~13.5 MB`) download strictly **on demand** from **Briefing**, **Settings → Briefing Voice**, or the gentle opt-in sheet shown after **2 Briefing/Listen uses** (at most 1 reminder on use #5). Includes **Eleanor** (*Somber historian · female*, default) plus 3 bonus voices inside the same pack (**Edith**, **Otis**, **Frank**) and seamless fallback to Android System Default TTS.
 - **Rankings 2.0 — Model Intelligence Overhaul:** **132 unique models** (`65` Commercial · `67` Open-Weights) with `10–28` models in every child category (`LLM`, `Coding`, `Agents`, `Image`, `Video`, `Reasoning`, `Multimodal`, `Speech`, `OCR`, `Embeddings`, `Rerank`, `3D`, `Small/Edge`, `Robotics`), **Commercial vs Open-Weights** parent nodes, offline vector company/model logos (`ProviderLogoBadge`), interactive **vertical bar & smooth spline trend graphs** (`RankingsCharts`), and detailed dual-currency **USD / INR** pricing breakdown sheets.
 - **Live Wire Chronological Spine:** Continuous vertical timeline rail showing compact relative age (`NOW`, `14m`, `5h`, `3d`), read vs unread node distinction (filled semantic dot / crimson halo / hollow read ring), and tap-to-expand inline briefs.
 - **Rich Notification Thumbnails (`NotificationThumbnailHelper`):** Downsampled `RGB_565` HTTPS story thumbnails (`800×450`, `<= 5 MB`) rendered in collapsed `largeIcon` and expanded `BigPictureStyle`, privacy-aware with automatic brand-icon fallback.
@@ -79,7 +81,7 @@ A genuine, dedicated Android AI & technology intelligence publication built with
 | UI & Navigation | Jetpack Compose (BOM `2024.10.01`), Material 3, Navigation Compose `2.8.3`, Coil `2.7.0` |
 | DI & Async | Hilt `2.52`, Kotlin Coroutines `1.9.0`, `kotlinx.serialization` `1.7.3` |
 | Data & Networking | Room `2.6.1`, DataStore Preferences `1.1.1`, Retrofit `2.11.0`, OkHttp `4.12.0` |
-| Background & Media | WorkManager `2.9.1`, Media3 (`exoplayer`, `session`, `common`) `1.4.1`, AndroidX Browser `1.8.0` |
+| Background & Media | WorkManager `2.9.1`, Media3 (`exoplayer`, `session`, `common`) `1.4.1`, ONNX Runtime Android `1.20.0`, AndroidX Browser `1.8.0` |
 | Testing | JUnit 4, Robolectric `4.13`, MockK `1.13.13`, Turbine `1.1.0`, Room Testing, Coroutines Test |
 
 ---
@@ -101,7 +103,8 @@ app/src/main/java/com/aioutofbox/radar/
 │   ├── repository/                  # Intelligence, Enrichment, Rankings repositories
 │   └── seed/SeedDataLoader.kt       # Bundled JSON seed loader (offline-first)
 ├── platform/
-│   ├── audio/                       # BriefingAudioController, BriefingMediaSessionService
+│   ├── audio/                       # BriefingAudioController, BriefingMediaSessionService,
+│   │                                # KittenVoiceManager, KittenOnnxSynthesizer, KittenTextFrontend, NpyZipReader
 │   ├── notification/                # NotificationManager, ActionReceiver, PayloadParser
 │   ├── widget/NoirWidgetProvider.kt # Home-screen wire widget
 │   ├── worker/NewsroomSyncWorker.kt # WorkManager periodic background sync
@@ -110,7 +113,7 @@ app/src/main/java/com/aioutofbox/radar/
     ├── theme/                       # NoirDesignSystem, NoirPalettes, NoirTheme, NoirType, NoirIcons
     ├── navigation/                  # NoirDestinations.kt
     ├── viewmodel/                   # NoirViewModels.kt
-    ├── components/                  # NoirChrome, NoirEditorialCards, NoirPullToRefresh, NoirEasterEggs
+    ├── components/                  # NoirChrome, NoirEditorialCards, NoirPullToRefresh, NoirEasterEggs, KittenVoiceUi
     └── screens/                     # Home, Live, Rankings, Saved, Briefing,
                                      # Topics, Search, Alerts, Settings, ArticleDetail
 ```
@@ -122,7 +125,7 @@ app/src/main/java/com/aioutofbox/radar/
 > Full step-by-step setup (JDK, Android SDK, generating `gradlew`, Android Studio, signing, and switching AI IDEs) is in [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md).
 
 ```bash
-# Run all 69 unit tests across 16 suites (JUnit + Robolectric + Room)
+# Run all 80 unit tests across 18 suites (JUnit + Robolectric + Room)
 gradle :app:testDebugUnitTest
 
 # Build Debug APK

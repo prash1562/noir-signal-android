@@ -48,7 +48,9 @@ import androidx.compose.ui.unit.dp
 import com.aioutofbox.radar.BuildConfig
 import com.aioutofbox.radar.domain.model.Topic
 import com.aioutofbox.radar.domain.model.UserPreferences
+import com.aioutofbox.radar.platform.audio.KittenVoiceState
 import com.aioutofbox.radar.platform.util.PlatformUtils
+import com.aioutofbox.radar.presentation.components.KittenVoiceCard
 import com.aioutofbox.radar.presentation.components.NoirSwitch
 import com.aioutofbox.radar.presentation.components.SectionHeader
 import com.aioutofbox.radar.presentation.components.StatusPill
@@ -88,6 +90,12 @@ fun SettingsScreen(
     refreshRateBadge: String = "120 HZ · ADAPTIVE",
     isPowerSaveLocked: Boolean = false,
     onSetDockStyle: (String) -> Unit = {},
+    voiceState: KittenVoiceState = KittenVoiceState(),
+    onDownloadVoice: () -> Unit = {},
+    onCancelVoiceDownload: () -> Unit = {},
+    onDeleteVoice: () -> Unit = {},
+    onSelectKittenVoice: (String) -> Unit = {},
+    onSelectSystemVoice: () -> Unit = {},
 ) {
     val palette = NoirTheme.palette
     val context = LocalContext.current
@@ -407,9 +415,26 @@ fun SettingsScreen(
                 }
             }
 
-            // 05 · Personalization
+            // 05 · Briefing Voice (Kitten TTS 2 Pico — Eleanor on-demand)
             item {
-                SettingsCard("05 · PERSONALIZATION") {
+                SettingsCard("05 · BRIEFING VOICE") {
+                    KittenVoiceCard(
+                        voiceState = voiceState,
+                        activeEngine = prefs.briefingVoiceEngine,
+                        selectedVoiceKey = prefs.kittenVoiceKey,
+                        onDownload = onDownloadVoice,
+                        onCancelDownload = onCancelVoiceDownload,
+                        onDelete = onDeleteVoice,
+                        onSelectKittenVoice = onSelectKittenVoice,
+                        onSelectSystemVoice = onSelectSystemVoice,
+                        compact = false,
+                    )
+                }
+            }
+
+            // 06 · Personalization
+            item {
+                SettingsCard("06 · PERSONALIZATION") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         topics.forEach { t ->
                             FilterChip(
@@ -422,9 +447,9 @@ fun SettingsScreen(
                 }
             }
 
-            // 06 · Channel Identity
+            // 07 · Channel Identity
             item {
-                SettingsCard("06 · ACCOUNT & IDENTITY") {
+                SettingsCard("07 · ACCOUNT & IDENTITY") {
                     Text(prefs.channelHandle, style = MaterialTheme.typography.headlineMedium, color = palette.accentPrimary)
                     Text("Creator Intelligence Handle", style = MaterialTheme.typography.bodySmall, color = palette.textSecondary)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -442,12 +467,12 @@ fun SettingsScreen(
                 }
             }
 
-            // 07 · About
+            // 08 · About
             item {
-                SettingsCard("07 · ABOUT NOIR SIGNAL") {
+                SettingsCard("08 · ABOUT NOIR SIGNAL") {
                     Text("NOIR SIGNAL · v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = palette.textPrimary)
                     Text("Platform: Genuine Native Android (Kotlin + Jetpack Compose)", style = MaterialTheme.typography.bodySmall, color = palette.accentPrimary)
-                    Text("Stack: Material 3 · Navigation Compose · Hilt · Room · DataStore · WorkManager · Retrofit · Coil · Media3", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                    Text("Stack: Material 3 · Navigation Compose · Hilt · Room · DataStore · WorkManager · Retrofit · Coil · Media3 · ONNX Runtime", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
                 }
             }
         }

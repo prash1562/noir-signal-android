@@ -160,4 +160,9 @@ data class UserPreferences(
     val lastSyncEpochMs: Long = 0L,
     val lastSyncLabel: String = "CACHED",
     val signalKeeperUnlocked: Boolean = false,
+    val briefingVoiceEngine: String = "kitten",
+    val kittenVoiceKey: String = "eleanor",
+    val briefingListenCount: Int = 0,
+    val voicePromptDismissCount: Int = 0,
+    val voicePromptNeverAsk: Boolean = false,
 )

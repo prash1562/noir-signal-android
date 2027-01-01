@@ -13,6 +13,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.aioutofbox.radar.data.local.NoirPreferencesDataStore
 import com.aioutofbox.radar.domain.engine.EditorialEngines
 import com.aioutofbox.radar.domain.model.Story
 import com.google.common.util.concurrent.ListenableFuture
@@ -25,9 +26,11 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 import javax.inject.Inject
@@ -39,6 +42,7 @@ data class BriefingAudioState(
     val isSynthesizing: Boolean = false,
     val currentStoryId: String? = null,
     val currentTitle: String = "Ready to play briefing",
+    val activeVoiceLabel: String = "System Default",
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val speed: Float = 1.0f,
@@ -51,14 +55,16 @@ data class BriefingAudioState(
 }
 
 /**
- * Coordinates on-device Android TTS synthesis using the user's unmodified system default voice
- * (pitch 1.0x, rate 1.0x) into cached WAV files played back via Media3 ExoPlayer inside
- * BriefingMediaSessionService. Provides real seek, progress, speed control, background playback,
- * audio focus, and media notification controls.
+ * Coordinates on-device audio synthesis using **Kitten TTS 2 Pico (7.2M, Eleanor default)**
+ * when downloaded on demand, with automatic fallback to Android's unmodified system default
+ * TTS voice (pitch 1.0x, rate 1.0x). Cached WAV files play back via Media3 ExoPlayer inside
+ * BriefingMediaSessionService with full seek, speed, background playback, and media controls.
  */
 @Singleton
 class BriefingAudioController @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val kittenVoiceManager: KittenVoiceManager,
+    private val prefsStore: NoirPreferencesDataStore,
 ) : TextToSpeech.OnInitListener {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -212,12 +218,27 @@ class BriefingAudioController @Inject constructor(
         )
 
         scope.launch {
+            val prefs = prefsStore.preferences.first()
+            val wantKitten = prefs.briefingVoiceEngine != "system" && kittenVoiceManager.isReady()
+            val voiceKey = prefs.kittenVoiceKey.ifBlank { KittenVoiceManager.DEFAULT_VOICE_KEY }
             val script = EditorialEngines.buildBriefingSpeechScript(story)
-            val file = synthesizeStoryToWav(story.id, script)
+
+            val (file, usedVoiceLabel) = if (wantKitten) {
+                val kittenFile = synthesizeStoryWithKitten(story.id, script, voiceKey)
+                if (kittenFile != null && kittenFile.exists() && kittenFile.length() > 1024L) {
+                    kittenFile to "${KittenVoiceManager.voiceDisplayName(voiceKey)} · Kitten Pico 7M"
+                } else {
+                    // Graceful fallback so briefing playback never breaks
+                    synthesizeStoryToWav(story.id, script) to "System Default (fallback)"
+                }
+            } else {
+                synthesizeStoryToWav(story.id, script) to "System Default"
+            }
+
             if (file == null || !file.exists() || file.length() == 0L) {
                 _state.value = _state.value.copy(
                     isSynthesizing = false,
-                    error = "Device speech synthesizer unavailable for audio briefing.",
+                    error = "Speech synthesizer unavailable for audio briefing.",
                 )
                 return@launch
             }
@@ -236,7 +257,7 @@ class BriefingAudioController @Inject constructor(
 
             val meta = MediaMetadata.Builder()
                 .setTitle(story.title)
-                .setArtist("NOIR SIGNAL · ${story.publisher.substringBefore('·').trim()}")
+                .setArtist("NOIR SIGNAL · $usedVoiceLabel")
                 .setAlbumTitle("Audio Intelligence Briefing")
                 .build()
             val item = MediaItem.Builder()
@@ -249,9 +270,28 @@ class BriefingAudioController @Inject constructor(
             activeController.playbackParameters = PlaybackParameters(_state.value.speed)
             activeController.prepare()
             activeController.play()
-            _state.value = _state.value.copy(isSynthesizing = false, isPlaying = true)
+            _state.value = _state.value.copy(
+                isSynthesizing = false,
+                isPlaying = true,
+                activeVoiceLabel = usedVoiceLabel,
+            )
         }
     }
+
+    private suspend fun synthesizeStoryWithKitten(storyId: String, text: String, voiceKey: String): File? =
+        withContext(Dispatchers.Default) {
+            val safeName = storyId.replace(Regex("[^a-zA-Z0-9_-]"), "_")
+            val safeVoice = voiceKey.lowercase().replace(Regex("[^a-z0-9]"), "")
+            val outFile = File(audioDir, "kitten_${safeVoice}_$safeName.wav")
+            if (outFile.exists() && outFile.length() > 1024L) return@withContext outFile
+            val synth = kittenVoiceManager.getSynthesizer() ?: return@withContext null
+            synth.synthesizeToWav(
+                text = text.take(2800),
+                voiceKey = safeVoice,
+                speed = 1.0f,
+                outFile = outFile,
+            )
+        }
 
     fun dismiss() {
         mediaController?.pause()

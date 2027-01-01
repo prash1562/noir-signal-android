@@ -66,6 +66,12 @@ class NoirPreferencesDataStore @Inject constructor(
         val SIGNAL_KEEPER_UNLOCKED = booleanPreferencesKey("signal_keeper_unlocked")
         val SEARCH_HISTORY_JSON = stringPreferencesKey("search_history_json")
         val SEEN_STORY_IDS_JSON = stringPreferencesKey("seen_story_ids_json")
+
+        val BRIEFING_VOICE_ENGINE = stringPreferencesKey("briefing_voice_engine")
+        val KITTEN_VOICE_KEY = stringPreferencesKey("kitten_voice_key")
+        val BRIEFING_LISTEN_COUNT = intPreferencesKey("briefing_listen_count")
+        val VOICE_PROMPT_DISMISS_COUNT = intPreferencesKey("voice_prompt_dismiss_count")
+        val VOICE_PROMPT_NEVER_ASK = booleanPreferencesKey("voice_prompt_never_ask")
     }
 
     val preferences: Flow<UserPreferences> = context.noirDataStore.data.map { p ->
@@ -83,6 +89,11 @@ class NoirPreferencesDataStore @Inject constructor(
             lastSyncEpochMs = p[Keys.LAST_SYNC_MS] ?: 0L,
             lastSyncLabel = p[Keys.LAST_SYNC_LABEL] ?: "CACHED",
             signalKeeperUnlocked = p[Keys.SIGNAL_KEEPER_UNLOCKED] ?: false,
+            briefingVoiceEngine = p[Keys.BRIEFING_VOICE_ENGINE] ?: "kitten",
+            kittenVoiceKey = p[Keys.KITTEN_VOICE_KEY] ?: "eleanor",
+            briefingListenCount = p[Keys.BRIEFING_LISTEN_COUNT] ?: 0,
+            voicePromptDismissCount = p[Keys.VOICE_PROMPT_DISMISS_COUNT] ?: 0,
+            voicePromptNeverAsk = p[Keys.VOICE_PROMPT_NEVER_ASK] ?: false,
             notifPrefs = NotificationPrefs(
                 breaking = p[Keys.NOTIF_BREAKING] ?: true,
                 models = p[Keys.NOTIF_MODELS] ?: true,
@@ -139,6 +150,21 @@ class NoirPreferencesDataStore @Inject constructor(
     suspend fun setOfflineOnly(enabled: Boolean) = context.noirDataStore.edit { it[Keys.OFFLINE_ONLY] = enabled }
     suspend fun setCurrency(currency: String) = context.noirDataStore.edit { it[Keys.CURRENCY] = currency }
     suspend fun setSignalKeeperUnlocked(unlocked: Boolean) = context.noirDataStore.edit { it[Keys.SIGNAL_KEEPER_UNLOCKED] = unlocked }
+
+    suspend fun setBriefingVoiceEngine(engine: String) = context.noirDataStore.edit { it[Keys.BRIEFING_VOICE_ENGINE] = engine }
+    suspend fun setKittenVoiceKey(voiceKey: String) = context.noirDataStore.edit { it[Keys.KITTEN_VOICE_KEY] = voiceKey }
+    suspend fun incrementBriefingListenCount(): Int {
+        var next = 0
+        context.noirDataStore.edit {
+            next = (it[Keys.BRIEFING_LISTEN_COUNT] ?: 0) + 1
+            it[Keys.BRIEFING_LISTEN_COUNT] = next
+        }
+        return next
+    }
+    suspend fun dismissVoicePrompt(neverAskAgain: Boolean) = context.noirDataStore.edit {
+        it[Keys.VOICE_PROMPT_DISMISS_COUNT] = (it[Keys.VOICE_PROMPT_DISMISS_COUNT] ?: 0) + 1
+        if (neverAskAgain) it[Keys.VOICE_PROMPT_NEVER_ASK] = true
+    }
 
     suspend fun setLastSync(epochMs: Long, label: String) = context.noirDataStore.edit {
         it[Keys.LAST_SYNC_MS] = epochMs
