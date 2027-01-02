@@ -2,7 +2,7 @@
   <img src="docs/assets/noir_signal_logo.png" alt="NOIR SIGNAL Logo" width="112" />
 </p>
 
-# NOIR SIGNAL — Native Android App (`v4.13.0`)
+# NOIR SIGNAL — Native Android App (`v4.14.0`)
 
 <p align="center">
   <img src="https://img.shields.io/badge/Kotlin-2.0.21-7F52FF?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin 2.0.21" />
@@ -17,21 +17,22 @@ A genuine, dedicated Android AI & technology intelligence publication built with
 
 ---
 
-## Download (`v4.13.0`)
+## Download (`v4.14.0`)
 
-[![Download Release APK](https://img.shields.io/badge/Download_Release_APK-v4.13.0-C6A15B?style=for-the-badge&logo=android&logoColor=101114)](https://github.com/prash1562/noir-signal-android/blob/main/releases/NOIR_SIGNAL_latest_release.apk?raw=true)
+[![Download Release APK](https://img.shields.io/badge/Download_Release_APK-v4.14.0-C6A15B?style=for-the-badge&logo=android&logoColor=101114)](https://github.com/prash1562/noir-signal-android/blob/main/releases/NOIR_SIGNAL_latest_release.apk?raw=true)
 
-- **Direct install:** Only the signed **`NOIR_SIGNAL_latest_release.apk`** (`v4.13.0`, Android 7.0+, R8-minified, resource-shrunk, `34.8 MB`) is published.
+- **Direct install:** Only the signed **`NOIR_SIGNAL_latest_release.apk`** (`v4.14.0`, Android 7.0+, R8-minified, resource-shrunk, `34.8 MB`) is published.
   - *Note:* Includes ONNX Runtime Android CPU libraries (`arm64-v8a` + `armeabi-v7a`). The **Kitten TTS 2 Pico (`Eleanor`)** voice weights (`~13.5 MB`) are **never bundled or auto-downloaded** — you opt in inside the app.
-- **SHA-256:** `ad21c1b61b6ca1afadca757b7151a189da3f1ca1b4b8678afa5deaf0e5613bd7`
+- **SHA-256:** `f565b0aac0dc49fbed5719eeb1eef77c0a84445466c52af8126008d64875979a`
 - No `.aab` App Bundle, debug APK, or unsigned APK is distributed on GitHub.
-- [View Release Notes → `v4.13.0`](https://github.com/prash1562/noir-signal-android/releases/tag/v4.13.0)
+- [View Release Notes → `v4.14.0`](https://github.com/prash1562/noir-signal-android/releases/tag/v4.14.0)
 
 ---
 
 ## Highlights
 
-- **Package & Version:** `com.aioutofbox.radar` · `v4.13.0` (`versionCode = 69`) · `minSdk 24` / `targetSdk 35` / `compileSdk 35`
+- **Package & Version:** `com.aioutofbox.radar` · `v4.14.0` (`versionCode = 70`) · `minSdk 24` / `targetSdk 35` / `compileSdk 35`
+- **Extended Card Brief 2.0 (Articles · Repos · Model Cards · Papers):** Both the **inline expanded card on Live** and the **full extended article reader** now pull brief-to-moderate, source-specific context instead of short 1-line teasers — including **GitHub `README.md` overviews & feature bullets**, **Hugging Face model card prose + YAML metadata** (`base_model`, `datasets`, `license`), **full research paper abstracts** (up to 1,800 chars + authors), **DEV.to multi-paragraph excerpts**, **Hacker News linked article briefs + top 5 community takes**, and **3–6 readable web article paragraphs** (`384 KB` cap). Deduplicates against the headline teaser so content never repeats.
 - **On-Device AI Briefing Reporter — Kitten TTS 2 Pico (`Eleanor`):** Genuine on-device **7.2M-parameter ONNX** neural voice (`KittenML/kitten-tts-2-pico`, Apache 2.0, `24 kHz` mono) with a **pure Kotlin Misaki English G2P** frontend (zero PyTorch, zero GPL eSpeak-NG). Model weights (`~13.5 MB`) download strictly **on demand** from **Briefing**, **Settings → Briefing Voice**, or the gentle opt-in sheet shown after **2 Briefing/Listen uses** (at most 1 reminder on use #5). Includes **Eleanor** (*Somber historian · female*, default) plus 3 bonus voices inside the same pack (**Edith**, **Otis**, **Frank**) and seamless fallback to Android System Default TTS.
 - **Rankings 2.0 — Model Intelligence Overhaul:** **132 unique models** (`65` Commercial · `67` Open-Weights) with `10–28` models in every child category (`LLM`, `Coding`, `Agents`, `Image`, `Video`, `Reasoning`, `Multimodal`, `Speech`, `OCR`, `Embeddings`, `Rerank`, `3D`, `Small/Edge`, `Robotics`), **Commercial vs Open-Weights** parent nodes, offline vector company/model logos (`ProviderLogoBadge`), interactive **vertical bar & smooth spline trend graphs** (`RankingsCharts`), and detailed dual-currency **USD / INR** pricing breakdown sheets.
 - **Live Wire Chronological Spine:** Continuous vertical timeline rail showing compact relative age (`NOW`, `14m`, `5h`, `3d`), read vs unread node distinction (filled semantic dot / crimson halo / hollow read ring), and tap-to-expand inline briefs.
@@ -125,7 +126,7 @@ app/src/main/java/com/aioutofbox/radar/
 > Full step-by-step setup (JDK, Android SDK, generating `gradlew`, Android Studio, signing, and switching AI IDEs) is in [`docs/SETUP_GUIDE.md`](docs/SETUP_GUIDE.md).
 
 ```bash
-# Run all 80 unit tests across 18 suites (JUnit + Robolectric + Room)
+# Run all 84 unit tests across 19 suites (JUnit + Robolectric + Room)
 gradle :app:testDebugUnitTest
 
 # Build Debug APK

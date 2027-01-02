@@ -71,6 +71,9 @@ fun LiveScreen(
     onOpenStory: (Story) -> Unit,
     onToggleSave: (Story) -> Unit,
     onDismiss: (Story) -> Unit,
+    inlineEnrichedMap: Map<String, com.aioutofbox.radar.domain.model.EnrichedIntel> = emptyMap(),
+    inlineEnrichingId: String? = null,
+    onExpandStory: (Story) -> Unit = {},
 ) {
     val palette = NoirTheme.palette
     val isMinimal = NoirTheme.isMinimal
@@ -219,7 +222,13 @@ fun LiveScreen(
                                 expanded = expandedId == story.id,
                                 isFirst = index == 0,
                                 isLast = index == filtered.lastIndex,
-                                onToggleExpand = { expandedId = if (expandedId == story.id) null else story.id },
+                                enriched = inlineEnrichedMap[story.id],
+                                isEnriching = inlineEnrichingId == story.id,
+                                onToggleExpand = {
+                                    val expanding = expandedId != story.id
+                                    expandedId = if (expanding) story.id else null
+                                    if (expanding) onExpandStory(story)
+                                },
                                 onOpenFull = { onOpenStory(story) },
                                 onReadOriginal = { PlatformUtils.openExternalUrl(context, story.url) },
                                 onToggleSave = { onToggleSave(story) },

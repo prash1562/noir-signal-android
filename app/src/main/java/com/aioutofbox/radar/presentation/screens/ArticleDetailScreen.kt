@@ -313,26 +313,71 @@ fun ArticleDetailScreen(
                     }
                 }
 
-                // 7–8. Source-Specific Live Enrichment (only when available)
+                // 7–8. Source-Specific Extended Brief (README / Model Card / Abstract / Article / HN)
                 if (isEnriching || enriched != null) {
+                    val data = enriched
+                    val briefHeading = when (data?.subjectType) {
+                        "Open-Source Repository" -> "README OVERVIEW"
+                        "AI Model Card" -> "MODEL CARD BRIEF"
+                        "Research Paper" -> "ABSTRACT & PAPER BRIEF"
+                        "Hacker News Discussion" -> "ARTICLE & THREAD BRIEF"
+                        "Technical Article" -> "ARTICLE BRIEF"
+                        else -> "EXTENDED BRIEF"
+                    }
+                    val highlightsHeading = when (data?.subjectType) {
+                        "Hacker News Discussion" -> "COMMUNITY TAKES"
+                        "Open-Source Repository" -> "REPO HIGHLIGHTS"
+                        "AI Model Card" -> "MODEL HIGHLIGHTS"
+                        "Research Paper" -> "PAPER DETAILS"
+                        else -> "KEY HIGHLIGHTS"
+                    }
+                    val distinctIntro = data?.intro?.trim().orEmpty()
+                        .takeIf { it.isNotBlank() && com.aioutofbox.radar.data.remote.ArticleExtractor.isDistinctFromSummary(it, current.summary) }
+
                     item {
-                        ReaderSection("LIVE ${subjectLabel.uppercase()} INTELLIGENCE") {
+                        ReaderSection(briefHeading) {
                             if (isEnriching) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(NoirSpacing.xs)) {
                                     CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 1.5.dp, color = palette.accentPrimary)
-                                    Text("Fetching live metadata from source API...", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
+                                    Text("Fetching extended details from source…", style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
                                 }
-                            } else if (enriched != null) {
-                                val data = enriched!!
+                            } else if (data != null) {
                                 Text(
                                     "Source: ${data.sourceName} · Fetched ${data.fetchedAt}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = palette.textSecondary,
                                 )
+                                if (distinctIntro != null) {
+                                    val paragraphs = distinctIntro.split(Regex("""\n\n+""")).filter { it.isNotBlank() }
+                                    paragraphs.forEachIndexed { idx, para ->
+                                        Spacer(Modifier.height(if (idx == 0) NoirSpacing.xs else 6.dp))
+                                        Text(
+                                            para.trim(),
+                                            style = MaterialTheme.typography.bodyLarge.copy(
+                                                fontSize = (15f * textScale).sp,
+                                                lineHeight = (24f * textScale).sp,
+                                            ),
+                                            color = palette.textPrimary,
+                                        )
+                                    }
+                                }
                                 if (data.highlights.isNotEmpty()) {
-                                    Spacer(Modifier.height(NoirSpacing.xs))
+                                    Spacer(Modifier.height(NoirSpacing.sm))
+                                    Text(
+                                        highlightsHeading,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = palette.accentPrimary,
+                                    )
+                                    Spacer(Modifier.height(4.dp))
                                     data.highlights.forEach { hl ->
-                                        Text("— $hl", style = MaterialTheme.typography.bodyMedium, color = palette.textPrimary)
+                                        Text(
+                                            "— $hl",
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                fontSize = (14f * textScale).sp,
+                                                lineHeight = (21f * textScale).sp,
+                                            ),
+                                            color = palette.textPrimary,
+                                        )
                                     }
                                 }
                                 if (data.latestDev.isNotBlank()) {
@@ -357,9 +402,17 @@ fun ArticleDetailScreen(
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = NoirSpacing.xs),
                                     horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top,
                                 ) {
                                     Text(spec.label, style = MaterialTheme.typography.labelSmall, color = palette.textSecondary)
-                                    Text(spec.value, style = MaterialTheme.typography.bodySmall, color = palette.textPrimary)
+                                    Spacer(Modifier.width(NoirSpacing.md))
+                                    Text(
+                                        spec.value,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = palette.textPrimary,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                                        modifier = Modifier.weight(1f),
+                                    )
                                 }
                             }
                         }

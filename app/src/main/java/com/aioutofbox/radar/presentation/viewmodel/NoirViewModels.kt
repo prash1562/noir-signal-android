@@ -119,11 +119,18 @@ object FeedPaginationHelper {
 class MainViewModel @Inject constructor(
     @ApplicationContext private val appContext: Context,
     private val repo: IntelligenceRepository,
+    private val enrichmentRepo: EnrichmentRepository,
     private val prefsStore: NoirPreferencesDataStore,
     private val notificationManager: NoirNotificationManager,
     val audioController: BriefingAudioController,
     val kittenVoiceManager: KittenVoiceManager,
 ) : ViewModel() {
+
+    private val _inlineEnrichedMap = MutableStateFlow<Map<String, EnrichedIntel>>(emptyMap())
+    val inlineEnrichedMap: StateFlow<Map<String, EnrichedIntel>> = _inlineEnrichedMap.asStateFlow()
+
+    private val _inlineEnrichingId = MutableStateFlow<String?>(null)
+    val inlineEnrichingId: StateFlow<String?> = _inlineEnrichingId.asStateFlow()
 
     val kittenVoiceState: StateFlow<KittenVoiceState> = kittenVoiceManager.state
 
@@ -559,6 +566,21 @@ class MainViewModel @Inject constructor(
 
     fun clearAlerts() {
         viewModelScope.launch { repo.clearAlerts() }
+    }
+
+    fun loadInlineEnrichment(story: Story) {
+        val existing = _inlineEnrichedMap.value[story.id]
+        if (existing != null && existing.status == EnrichmentRepository.ENRICHED_STATUS_V2) return
+        viewModelScope.launch {
+            _inlineEnrichingId.value = story.id
+            val result = runCatching { enrichmentRepo.enrich(story) }.getOrNull()
+            if (result != null) {
+                _inlineEnrichedMap.value = _inlineEnrichedMap.value + (story.id to result)
+            }
+            if (_inlineEnrichingId.value == story.id) {
+                _inlineEnrichingId.value = null
+            }
+        }
     }
 
     fun playBriefing() {

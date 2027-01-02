@@ -1099,6 +1099,8 @@ fun TimelineStoryRow(
     expanded: Boolean,
     isFirst: Boolean = false,
     isLast: Boolean = false,
+    enriched: com.aioutofbox.radar.domain.model.EnrichedIntel? = null,
+    isEnriching: Boolean = false,
     onToggleExpand: () -> Unit,
     onOpenFull: () -> Unit,
     onReadOriginal: () -> Unit,
@@ -1257,15 +1259,70 @@ fun TimelineStoryRow(
                         story.summary,
                         style = MaterialTheme.typography.bodySmall,
                         color = palette.textSecondary,
-                        maxLines = if (expanded) 8 else 2,
+                        maxLines = if (expanded) 10 else 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (expanded) {
-                    if (story.whyItMatters.isNotBlank() || story.metaStat.isNotBlank()) {
-                        Spacer(Modifier.height(NoirSpacing.xxs))
-                        HorizontalDivider(thickness = NoirStroke.hairline, color = palette.divider)
-                        Spacer(Modifier.height(NoirSpacing.xxs))
+                    Spacer(Modifier.height(NoirSpacing.xxs))
+                    HorizontalDivider(thickness = NoirStroke.hairline, color = palette.divider)
+                    Spacer(Modifier.height(NoirSpacing.xxs))
+                    if (isEnriching && enriched == null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(12.dp),
+                                strokeWidth = 1.5.dp,
+                                color = palette.accentPrimary,
+                            )
+                            Text(
+                                "Loading extended details…",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.textSecondary,
+                            )
+                        }
+                    } else if (enriched != null) {
+                        Text(
+                            enriched.subjectType.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = palette.accentPrimary,
+                        )
+                        val distinctIntro = enriched.intro.trim().takeIf {
+                            it.isNotBlank() && com.aioutofbox.radar.data.remote.ArticleExtractor.isDistinctFromSummary(it, story.summary)
+                        }
+                        if (distinctIntro != null) {
+                            Text(
+                                distinctIntro.replace("\n\n", "\n"),
+                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
+                                color = palette.textPrimary,
+                                maxLines = 12,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (enriched.highlights.isNotEmpty()) {
+                            Spacer(Modifier.height(2.dp))
+                            enriched.highlights.take(4).forEach { hl ->
+                                Text(
+                                    "• $hl",
+                                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                                    color = palette.textMuted,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        if (enriched.latestDev.isNotBlank()) {
+                            Text(
+                                enriched.latestDev,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.textSecondary,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    } else {
                         if (story.whyItMatters.isNotBlank()) {
                             Text(story.whyItMatters, style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
                         }
@@ -1290,6 +1347,11 @@ fun TimelineStoryRow(
                         Text(if (expanded) "Collapse" else "Expand Brief", style = MaterialTheme.typography.labelSmall, color = palette.accentPrimary)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (expanded) {
+                            TextButton(onClick = onOpenFull) {
+                                Text("Full Brief", style = MaterialTheme.typography.labelSmall, color = palette.accentPrimary)
+                            }
+                        }
                         if (story.url.startsWith("http")) {
                             TextButton(onClick = onReadOriginal) {
                                 Text("Original", style = MaterialTheme.typography.labelSmall, color = palette.textMuted)

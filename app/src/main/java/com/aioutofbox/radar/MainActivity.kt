@@ -392,6 +392,8 @@ private fun NoirSignalRootApp(
                                         val liveFilter by mainVm.liveFilter.collectAsState()
                                         val liveRefresh by mainVm.liveRefreshState.collectAsState()
                                         val refreshScrollToken by mainVm.refreshScrollToken.collectAsState()
+                                        val inlineEnrichedMap by mainVm.inlineEnrichedMap.collectAsState()
+                                        val inlineEnrichingId by mainVm.inlineEnrichingId.collectAsState()
                                         LiveScreen(
                                             stories = stories,
                                             sourceHealth = sourceHealth,
@@ -407,6 +409,9 @@ private fun NoirSignalRootApp(
                                             onOpenStory = { navController.navigate(NoirRoutes.articleRoute(it.id)) },
                                             onToggleSave = mainVm::toggleSave,
                                             onDismiss = { mainVm.dismissStory(it.id) },
+                                            inlineEnrichedMap = inlineEnrichedMap,
+                                            inlineEnrichingId = inlineEnrichingId,
+                                            onExpandStory = mainVm::loadInlineEnrichment,
                                         )
                                     }
                                     DockDestination.RANKINGS -> RankingsScreen(

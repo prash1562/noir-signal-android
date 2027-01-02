@@ -25,12 +25,13 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Source-aware live intelligence enrichment (Core 2.0):
- * - GitHub repos (stars, forks, issues, latest release)
- * - Hugging Face models & Daily Papers
- * - Hacker News discussions (top community comments + linked article excerpt)
- * - DEV.to full article excerpts
- * - Any HTTPS lab blog / RSS / journalism article (OG meta + readable lead paragraphs)
+ * Source-aware live intelligence enrichment (Extended Card Brief 2.0):
+ * - GitHub repos: stars, forks, license, latest release notes + README overview & feature bullets
+ * - Hugging Face models: YAML metadata (base_model, datasets, license) + model card README brief
+ * - Research papers (HF Daily Papers / arXiv): full readable abstract, authors, upvotes, linked repo
+ * - Hacker News discussions: linked article brief + top 5 community comments
+ * - DEV.to technical articles: multi-paragraph excerpt + engagement + tags
+ * - Web / lab blog / news articles: OG metadata + 3–6 clean readable paragraphs (384 KB cap)
  */
 @Singleton
 class EnrichmentRepository @Inject constructor(
@@ -47,7 +48,10 @@ class EnrichmentRepository @Inject constructor(
 
     suspend fun enrich(story: Story): EnrichedIntel? = withContext(Dispatchers.IO) {
         val cached = dao.getByStoryId(story.id)?.toDomain(json)
-        if (cached != null && System.currentTimeMillis() - cached.fetchedEpochMs < ttlMs) {
+        if (cached != null &&
+            cached.status == ENRICHED_STATUS_V2 &&
+            System.currentTimeMillis() - cached.fetchedEpochMs < ttlMs
+        ) {
             return@withContext cached
         }
 
@@ -99,6 +103,24 @@ class EnrichmentRepository @Inject constructor(
         Regex("""(?:huggingface\.co/papers|arxiv\.org/abs)/([0-9]+\.[0-9]+)""", RegexOption.IGNORE_CASE)
             .find(story.url)?.groupValues?.get(1)
 
+    private suspend fun fetchRawMarkdown(key: String, urls: List<String>, maxBytes: Int = 128 * 1024): String? {
+        for (url in urls) {
+            val res = runCatching {
+                fetchClient.fetchText(
+                    sourceKey = key,
+                    url = url,
+                    acceptHeader = "text/plain,text/markdown,*/*;q=0.8",
+                    maxBytes = maxBytes,
+                    ignoreConditional = true,
+                )
+            }.getOrNull()
+            if (res is ConditionalFetchResult.Body && res.content.isNotBlank()) {
+                return res.content
+            }
+        }
+        return null
+    }
+
     private suspend fun enrichGitHub(story: Story, slug: String): EnrichedIntel {
         val (owner, repoName) = slug.split('/', limit = 2)
         val repo = gitHubApi.getRepository(owner, repoName)
@@ -106,27 +128,49 @@ class EnrichmentRepository @Inject constructor(
         val license = repo.license?.spdxId ?: repo.license?.name ?: "Not specified"
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
-        val highlights = buildList {
-            add("Primary language: ${repo.language ?: "Multi-language"}")
-            add("Community traction: ${numFmt.format(repo.stars)} stars · ${numFmt.format(repo.forks)} forks · ${numFmt.format(repo.openIssues)} open issues")
-            add("License: $license")
-            if (repo.topics.isNotEmpty()) add("Topics: ${repo.topics.take(6).joinToString(", ")}")
-            add(
-                if (release?.tagName != null) "Latest release: ${release.tagName} (${(release.publishedAt ?: "").take(10)})"
-                else "Active via commits/branches (no formal release tag yet)",
+        val branches = listOfNotNull(repo.defaultBranch, "main", "master").distinct()
+        val readmeUrls = branches.flatMap { branch ->
+            listOf(
+                "https://raw.githubusercontent.com/$slug/$branch/README.md",
+                "https://raw.githubusercontent.com/$slug/$branch/readme.md",
             )
+        }
+        val readmeRaw = fetchRawMarkdown("gh-readme-${story.id}", readmeUrls)
+        val readmeBrief = readmeRaw?.let {
+            ArticleExtractor.extractMarkdownBrief(it, maxParagraphs = 3, maxBullets = 4, maxChars = 1200)
+        }
+
+        val introParts = buildList {
+            val desc = repo.description?.trim().orEmpty()
+            if (desc.isNotBlank()) add(desc)
+            val readmeIntro = readmeBrief?.combinedIntro(maxChars = 1100).orEmpty()
+            if (readmeIntro.isNotBlank() && ArticleExtractor.isDistinctFromSummary(readmeIntro, desc)) {
+                add(readmeIntro)
+            }
+        }
+        val intro = introParts.joinToString("\n\n").ifBlank { story.summary }
+
+        val highlights = buildList {
+            add("Primary language: ${repo.language ?: "Multi-language"} · License: $license")
+            add("Community traction: ${numFmt.format(repo.stars)} stars · ${numFmt.format(repo.forks)} forks · ${numFmt.format(repo.openIssues)} open issues")
+            if (repo.topics.isNotEmpty()) add("Topics: ${repo.topics.take(6).joinToString(", ")}")
+            readmeBrief?.bullets?.forEach { add(it) }
+            if (release?.tagName != null) {
+                add("Latest release: ${release.tagName} (${(release.publishedAt ?: "").take(10)})")
+            }
         }
 
         return EnrichedIntel(
             storyId = story.id,
-            status = "ENRICHED_LIVE",
+            status = ENRICHED_STATUS_V2,
             subjectType = "Open-Source Repository",
             sourceName = "GitHub · $slug",
-            intro = repo.description ?: story.summary,
+            intro = intro,
             highlights = highlights,
             whyItMatters = "Tracked via GitHub API: ${numFmt.format(repo.stars)} stars, ${numFmt.format(repo.forks)} forks, ${numFmt.format(repo.openIssues)} open issues.",
             latestDev = if (release?.tagName != null) {
-                "Release ${release.tagName} published ${(release.publishedAt ?: "").take(10)}: ${(release.body ?: release.name ?: "Release notes available on GitHub.").take(260)}"
+                val relNotes = ArticleExtractor.extractMarkdownExcerpt(release.body ?: release.name.orEmpty(), maxChars = 420)
+                "Release ${release.tagName} (${(release.publishedAt ?: "").take(10)}): ${relNotes.ifBlank { "Release notes available on GitHub." }}"
             } else {
                 "Last repository push recorded on ${(repo.pushedAt ?: story.date).take(10)}."
             },
@@ -134,6 +178,7 @@ class EnrichmentRepository @Inject constructor(
             specs = listOf(
                 EnrichedSpec("Owner / Repo", slug),
                 EnrichedSpec("Stars / Forks", "${numFmt.format(repo.stars)} / ${numFmt.format(repo.forks)}"),
+                EnrichedSpec("Open Issues", numFmt.format(repo.openIssues)),
                 EnrichedSpec("Language", repo.language ?: "Unavailable"),
                 EnrichedSpec("License", license),
                 EnrichedSpec("Default Branch", repo.defaultBranch ?: "Unavailable"),
@@ -146,38 +191,70 @@ class EnrichmentRepository @Inject constructor(
 
     private suspend fun enrichHuggingFace(story: Story, modelId: String): EnrichedIntel {
         val m = hfApi.getModelDetail(modelId)
-        val lic = m.tags.firstOrNull { it.startsWith("license:") }?.removePrefix("license:") ?: "See model card"
+        val readmeRaw = fetchRawMarkdown(
+            "hf-card-${story.id}",
+            listOf("https://huggingface.co/$modelId/raw/main/README.md"),
+        )
+        val cardBrief = readmeRaw?.let {
+            ArticleExtractor.extractMarkdownBrief(it, maxParagraphs = 3, maxBullets = 4, maxChars = 1200)
+        }
+        val fm = cardBrief?.frontmatter.orEmpty()
+
+        val lic = m.tags.firstOrNull { it.startsWith("license:") }?.removePrefix("license:")
+            ?: fm["license"]
+            ?: "See model card"
+        val baseModel = fm["base_model"]?.takeIf(String::isNotBlank)
+            ?: m.tags.firstOrNull { it.startsWith("base_model:") }?.removePrefix("base_model:")
+        val datasets = fm["datasets"]?.takeIf(String::isNotBlank)
+            ?: m.tags.filter { it.startsWith("dataset:") }.take(4).joinToString(", ") { it.removePrefix("dataset:") }.takeIf(String::isNotBlank)
+        val task = m.pipelineTag ?: fm["pipeline_tag"]
+        val lib = m.libraryName ?: fm["library_name"]
         val params = m.safetensors?.total?.let { "${"%.2f".format(it / 1e9)}B parameters" } ?: "Not disclosed in safetensors"
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
+        val headerLine = listOfNotNull(
+            task?.let { "Task: $it" },
+            params.takeIf { !it.startsWith("Not disclosed") },
+            lib?.let { "Library: $it" },
+            if (m.gated) "Gated access" else "Open weights",
+        ).joinToString(" · ")
+
+        val cardProse = cardBrief?.combinedIntro(maxChars = 1200).orEmpty()
+        val intro = when {
+            cardProse.isNotBlank() && headerLine.isNotBlank() -> "$headerLine\n\n$cardProse"
+            cardProse.isNotBlank() -> cardProse
+            else -> headerLine.ifBlank { story.summary }
+        }
+
+        val highlights = buildList {
+            add("Usage metrics: ${numFmt.format(m.downloads)} downloads · ${numFmt.format(m.likes)} likes")
+            if (baseModel != null) add("Base model: $baseModel")
+            if (datasets != null) add("Datasets: $datasets")
+            add("Access & license: ${if (m.gated) "Gated (approval required)" else "Open access"} · $lic")
+            cardBrief?.bullets?.forEach { add(it) }
+        }
+
         return EnrichedIntel(
             storyId = story.id,
-            status = "ENRICHED_LIVE",
+            status = ENRICHED_STATUS_V2,
             subjectType = "AI Model Card",
             sourceName = "Hugging Face · $modelId",
-            intro = listOfNotNull(
-                m.pipelineTag?.let { "Task: $it" },
-                params.takeIf { !it.startsWith("Not disclosed") },
-                m.libraryName?.let { "Library: $it" },
-                if (m.gated) "Gated access" else "Open weights",
-            ).joinToString(" · "),
-            highlights = listOf(
-                "Pipeline task: ${m.pipelineTag ?: "Not specified"}",
-                "Parameter count: $params",
-                "Usage metrics: ${numFmt.format(m.downloads)} downloads · ${numFmt.format(m.likes)} likes",
-                "Access & License: ${if (m.gated) "Gated (approval required)" else "Open access"} · $lic",
-            ),
+            intro = intro,
+            highlights = highlights,
             whyItMatters = "Recorded on Hugging Face Hub with ${numFmt.format(m.downloads)} downloads and ${numFmt.format(m.likes)} likes.",
             latestDev = "Model repository last modified on ${(m.lastModified ?: story.date).take(10)}.",
             practical = "",
-            specs = listOf(
-                EnrichedSpec("Model ID", modelId),
-                EnrichedSpec("Task", m.pipelineTag ?: "Unavailable"),
-                EnrichedSpec("Parameters", params),
-                EnrichedSpec("Library", m.libraryName ?: "Unavailable"),
-                EnrichedSpec("Downloads / Likes", "${numFmt.format(m.downloads)} / ${numFmt.format(m.likes)}"),
-                EnrichedSpec("License", lic),
-            ),
+            specs = buildList {
+                add(EnrichedSpec("Model ID", modelId))
+                if (baseModel != null) add(EnrichedSpec("Base Model", baseModel))
+                add(EnrichedSpec("Task", task ?: "Unavailable"))
+                add(EnrichedSpec("Parameters", params))
+                add(EnrichedSpec("Library", lib ?: "Unavailable"))
+                if (datasets != null) add(EnrichedSpec("Datasets", datasets))
+                add(EnrichedSpec("Downloads / Likes", "${numFmt.format(m.downloads)} / ${numFmt.format(m.likes)}"))
+                add(EnrichedSpec("License", lic))
+                add(EnrichedSpec("Access", if (m.gated) "Gated" else "Open Weights"))
+            },
             evidenceUrl = "https://huggingface.co/$modelId",
             fetchedAt = today,
         )
@@ -187,19 +264,23 @@ class EnrichmentRepository @Inject constructor(
         val p = hfApi.getPaperDetail(paperId)
         val authors = p.authors.mapNotNull { it.name?.takeIf(String::isNotBlank) }
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val rawAbstract = (p.summary ?: story.summary)
+            .replace(Regex("""\s+"""), " ")
+            .trim()
+        val abstractText = ArticleExtractor.trimAtSentenceBoundary(rawAbstract, maxChars = 1800)
 
         return EnrichedIntel(
             storyId = story.id,
-            status = "ENRICHED_LIVE",
+            status = ENRICHED_STATUS_V2,
             subjectType = "Research Paper",
             sourceName = "HF Daily Papers · arXiv:$paperId",
-            intro = (p.summary ?: story.summary).take(460),
+            intro = abstractText,
             highlights = buildList {
                 if (authors.isNotEmpty()) {
-                    add("Authors: ${authors.take(5).joinToString(", ")}${if (authors.size > 5) " (+${authors.size - 5} more)" else ""}")
+                    add("Authors: ${authors.take(8).joinToString(", ")}${if (authors.size > 8) " (+${authors.size - 8} more)" else ""}")
                 }
                 add("Published: ${(p.publishedAt ?: story.date).take(10)}")
-                add("HF Papers upvotes: ${p.upvotes}")
+                add("HF Daily Papers upvotes: ${p.upvotes}")
                 p.githubRepo?.takeIf(String::isNotBlank)?.let { add("Linked code repository: $it") }
             },
             whyItMatters = if (authors.isNotEmpty()) "Authored by ${authors.take(4).joinToString(", ")}${if (authors.size > 4) " et al." else ""} (arXiv:$paperId)." else "",
@@ -211,6 +292,7 @@ class EnrichmentRepository @Inject constructor(
                 EnrichedSpec("Published", (p.publishedAt ?: "").take(10).ifBlank { "Unavailable" }),
                 EnrichedSpec("Upvotes", p.upvotes.toString()),
                 EnrichedSpec("Code Repo", p.githubRepo ?: "Not linked"),
+                EnrichedSpec("PDF", "https://arxiv.org/pdf/$paperId"),
             ),
             evidenceUrl = "https://huggingface.co/papers/$paperId",
             fetchedAt = today,
@@ -224,14 +306,14 @@ class EnrichmentRepository @Inject constructor(
             .mapNotNull { c ->
                 val clean = RssFeedEngine.cleanText(c.text.orEmpty())
                 if (clean.length < 40) null
-                else "${c.author ?: "HN user"}: ${clean.take(240)}${if (clean.length > 240) "…" else ""}"
+                else "${c.author ?: "HN user"}: ${ArticleExtractor.trimAtSentenceBoundary(clean, 360)}"
             }
-            .take(4)
+            .take(5)
 
         val linkedArticle = item?.url
             ?.takeIf { it.startsWith("https://") && !it.contains("news.ycombinator.com") }
             ?.let { targetUrl ->
-                when (val r = fetchClient.fetchText("article-${story.id}", targetUrl, acceptHeader = "text/html,application/xhtml+xml", maxBytes = 192 * 1024, ignoreConditional = true)) {
+                when (val r = fetchClient.fetchText("article-${story.id}", targetUrl, acceptHeader = "text/html,application/xhtml+xml", maxBytes = 320 * 1024, ignoreConditional = true)) {
                     is ConditionalFetchResult.Body -> ArticleExtractor.extract(r.content)
                     else -> null
                 }
@@ -239,31 +321,39 @@ class EnrichmentRepository @Inject constructor(
 
         if (topComments.isEmpty() && linkedArticle == null) return null
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val intro = linkedArticle?.leadParagraphs?.firstOrNull()
+        val linkedLead = linkedArticle?.leadParagraphs
+            ?.take(3)
+            ?.joinToString("\n\n")
+            ?.takeIf(String::isNotBlank)
+            ?.let { ArticleExtractor.trimAtSentenceBoundary(it, 1200) }
+
+        val intro = linkedLead
             ?: linkedArticle?.description?.takeIf(String::isNotBlank)
-            ?: RssFeedEngine.cleanText(item?.text.orEmpty()).take(400)
-            .ifBlank { story.summary }
+            ?: ArticleExtractor.trimAtSentenceBoundary(RssFeedEngine.cleanText(item?.text.orEmpty()), 900)
+                .ifBlank { story.summary }
 
         return EnrichedIntel(
             storyId = story.id,
-            status = "ENRICHED_LIVE",
+            status = ENRICHED_STATUS_V2,
             subjectType = "Hacker News Discussion",
-            sourceName = "Hacker News · #${hnId}",
+            sourceName = "Hacker News · #$hnId",
             intro = intro,
             highlights = topComments.ifEmpty {
-                linkedArticle?.leadParagraphs?.drop(1).orEmpty()
+                linkedArticle?.leadParagraphs?.drop(3).orEmpty()
             },
             whyItMatters = if (topComments.isNotEmpty()) {
-                "Top ${topComments.size} community perspectives pulled directly from HN thread #$hnId — useful for evaluating real-world skepticism & edge cases."
+                "Top ${topComments.size} community perspectives pulled directly from HN thread #$hnId — useful for evaluating real-world skepticism & trade-offs."
             } else {
                 ""
             },
             latestDev = "Thread score: ${item?.points ?: 0} points · ${item?.children?.size ?: 0} top-level comments.",
-            practical = linkedArticle?.leadParagraphs?.getOrNull(1).orEmpty(),
+            practical = item?.url?.takeIf { it.startsWith("https://") && !it.contains("news.ycombinator.com") }
+                ?.let { "Linked article: $it" }.orEmpty(),
             specs = buildList {
                 add(EnrichedSpec("HN Thread", "#$hnId"))
                 add(EnrichedSpec("Points", (item?.points ?: 0).toString()))
                 add(EnrichedSpec("Comments Sampled", topComments.size.toString()))
+                linkedArticle?.author?.takeIf(String::isNotBlank)?.let { add(EnrichedSpec("Author", it)) }
                 linkedArticle?.publishedDate?.takeIf(String::isNotBlank)?.let { add(EnrichedSpec("Published", it)) }
             },
             evidenceUrl = "https://news.ycombinator.com/item?id=$hnId",
@@ -274,21 +364,28 @@ class EnrichmentRepository @Inject constructor(
     private suspend fun enrichDevTo(story: Story, devId: String): EnrichedIntel? {
         val art = runCatching { devToApi.getArticleById(devId) }.getOrNull() ?: return null
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val excerpt = ArticleExtractor.extractMarkdownExcerpt(art.bodyMarkdown.orEmpty(), maxChars = 480)
+        val brief = ArticleExtractor.extractMarkdownBrief(
+            art.bodyMarkdown.orEmpty(),
+            maxParagraphs = 4,
+            maxBullets = 4,
+            maxChars = 1400,
+        )
+        val excerpt = brief.combinedIntro(maxChars = 1400)
             .ifBlank { art.description?.trim().orEmpty() }
             .ifBlank { story.summary }
         val author = art.user?.name?.takeIf(String::isNotBlank) ?: art.user?.username ?: "DEV Community"
 
         return EnrichedIntel(
             storyId = story.id,
-            status = "ENRICHED_LIVE",
+            status = ENRICHED_STATUS_V2,
             subjectType = "Technical Article",
             sourceName = "DEV.to · $author",
             intro = excerpt,
             highlights = buildList {
-                art.description?.takeIf(String::isNotBlank)?.let { add(it.trim()) }
+                art.description?.takeIf { it.isNotBlank() && ArticleExtractor.isDistinctFromSummary(it, excerpt) }?.let { add(it.trim()) }
                 add("Community engagement: ${numFmt.format(art.reactions)} reactions · ${numFmt.format(art.commentsCount)} comments")
                 if (art.tags.isNotEmpty()) add("Tags: ${art.tags.take(5).joinToString(", ")}")
+                brief.bullets.forEach { add(it) }
             },
             whyItMatters = "Written by $author (${art.readingTimeMinutes} min read on DEV.to).",
             latestDev = "Published ${(art.publishedAt ?: story.date).take(10)}.",
@@ -309,24 +406,35 @@ class EnrichmentRepository @Inject constructor(
             sourceKey = "article-${story.id}",
             url = story.url,
             acceptHeader = "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
-            maxBytes = 192 * 1024,
+            maxBytes = 384 * 1024,
             ignoreConditional = true,
         )
         val html = (res as? ConditionalFetchResult.Body)?.content ?: return null
         val extracted = ArticleExtractor.extract(html)
         if (extracted.description.isBlank() && extracted.leadParagraphs.isEmpty()) return null
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val lead = extracted.leadParagraphs.firstOrNull() ?: extracted.description
+
+        val introParagraphs = extracted.leadParagraphs.take(4)
+        val intro = if (introParagraphs.isNotEmpty()) {
+            ArticleExtractor.trimAtSentenceBoundary(introParagraphs.joinToString("\n\n"), maxChars = 1600)
+        } else {
+            extracted.description
+        }
+
+        val highlights = buildList {
+            if (extracted.description.isNotBlank() && ArticleExtractor.isDistinctFromSummary(extracted.description, intro)) {
+                add(extracted.description)
+            }
+            extracted.leadParagraphs.drop(4).forEach { add(it) }
+        }
 
         return EnrichedIntel(
             storyId = story.id,
-            status = "ENRICHED_LIVE",
+            status = ENRICHED_STATUS_V2,
             subjectType = if (story.tier == 1) "Primary Source Briefing" else "Editorial Article",
             sourceName = story.publisher.substringBefore('·').trim().ifBlank { "Web Source" },
-            intro = lead.take(480),
-            highlights = extracted.leadParagraphs.drop(1).ifEmpty {
-                listOfNotNull(extracted.description.takeIf { it.isNotBlank() && it != lead })
-            },
+            intro = intro,
+            highlights = highlights,
             whyItMatters = if (extracted.author.isNotBlank()) "By ${extracted.author}" else "",
             latestDev = extracted.publishedDate.takeIf(String::isNotBlank)?.let { "Published $it." }.orEmpty(),
             practical = "",
@@ -339,5 +447,9 @@ class EnrichmentRepository @Inject constructor(
             evidenceUrl = story.url,
             fetchedAt = today,
         )
+    }
+
+    companion object {
+        const val ENRICHED_STATUS_V2 = "ENRICHED_LIVE_V2"
     }
 }
