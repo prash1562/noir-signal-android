@@ -15,8 +15,8 @@ android {
         applicationId = "com.aioutofbox.radar"
         minSdk = 24
         targetSdk = 35
-        versionCode = 70
-        versionName = "4.14.0"
+        versionCode = 71
+        versionName = "4.14.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")

@@ -19,7 +19,7 @@ object NoirSpacing {
     val minimalHorizontal = 22.dp
     val minimalItemGap = 24.dp
     val dockBottomClearance = 104.dp
-    val miniPlayerClearance = 160.dp
+    val miniPlayerClearance = 182.dp
     val minTouchTarget = 48.dp
 }
 

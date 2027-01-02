@@ -42,6 +42,8 @@ data class BriefingAudioState(
     val isSynthesizing: Boolean = false,
     val currentStoryId: String? = null,
     val currentTitle: String = "Ready to play briefing",
+    val currentPoster: String = "",
+    val currentPublisher: String = "",
     val activeVoiceLabel: String = "System Default",
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
@@ -207,26 +209,39 @@ class BriefingAudioController @Inject constructor(
 
     private fun playIndex(idx: Int) {
         val story = queue.getOrNull(idx) ?: return
+        val cur = _state.value
+        if (cur.isSynthesizing && cur.currentStoryId == story.id) return
+
         _state.value = _state.value.copy(
             isSynthesizing = true,
+            isPlaying = false,
             currentStoryId = story.id,
             currentTitle = story.title,
+            currentPoster = story.poster,
+            currentPublisher = story.publisher.substringBefore('·').trim().ifBlank { story.source.uppercase() },
             queueIndex = idx,
             queueSize = queue.size,
             error = null,
             positionMs = 0L,
+            durationMs = 0L,
         )
 
         scope.launch {
             val prefs = prefsStore.preferences.first()
             val wantKitten = prefs.briefingVoiceEngine != "system" && kittenVoiceManager.isReady()
             val voiceKey = prefs.kittenVoiceKey.ifBlank { KittenVoiceManager.DEFAULT_VOICE_KEY }
+            val expectedVoiceLabel = if (wantKitten) {
+                "${KittenVoiceManager.voiceDisplayName(voiceKey)} · Kitten Pico 7M"
+            } else {
+                "System Default"
+            }
+            _state.value = _state.value.copy(activeVoiceLabel = expectedVoiceLabel)
             val script = EditorialEngines.buildBriefingSpeechScript(story)
 
             val (file, usedVoiceLabel) = if (wantKitten) {
                 val kittenFile = synthesizeStoryWithKitten(story.id, script, voiceKey)
                 if (kittenFile != null && kittenFile.exists() && kittenFile.length() > 1024L) {
-                    kittenFile to "${KittenVoiceManager.voiceDisplayName(voiceKey)} · Kitten Pico 7M"
+                    kittenFile to expectedVoiceLabel
                 } else {
                     // Graceful fallback so briefing playback never breaks
                     synthesizeStoryToWav(story.id, script) to "System Default (fallback)"

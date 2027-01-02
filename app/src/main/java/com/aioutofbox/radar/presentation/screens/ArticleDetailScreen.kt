@@ -64,6 +64,7 @@ import com.aioutofbox.radar.presentation.theme.NoirIcons
 fun ArticleDetailScreen(
     onOpenRelated: (Story) -> Unit,
     onBack: () -> Unit,
+    onOpenBriefing: () -> Unit = {},
     viewModel: ArticleViewModel = hiltViewModel(),
 ) {
     val palette = NoirTheme.palette
@@ -189,6 +190,14 @@ fun ArticleDetailScreen(
         val effectiveWhy = enriched?.whyItMatters?.trim().orEmpty().ifBlank { current.whyItMatters.trim() }
         val effectivePractical = enriched?.practical?.trim().orEmpty()
 
+        val showMiniPlayer = audioState.isPlaying || audioState.isSynthesizing || audioState.currentStoryId != null
+        val listenPhase = com.aioutofbox.radar.presentation.components.NoirAudioUiHelper.resolveListenPhase(
+            currentStoryId = audioState.currentStoryId,
+            storyId = current.id,
+            isPlaying = audioState.isPlaying,
+            isSynthesizing = audioState.isSynthesizing,
+        )
+
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 state = readerListState,
@@ -196,8 +205,10 @@ fun ArticleDetailScreen(
                     .fillMaxSize()
                     .widthIn(max = NoirLayout.maxReadingWidth),
                 contentPadding = PaddingValues(
-                    horizontal = if (isMinimal) NoirSpacing.minimalHorizontal else NoirSpacing.lg,
-                    vertical = NoirSpacing.lg,
+                    start = if (isMinimal) NoirSpacing.minimalHorizontal else NoirSpacing.lg,
+                    end = if (isMinimal) NoirSpacing.minimalHorizontal else NoirSpacing.lg,
+                    top = NoirSpacing.lg,
+                    bottom = if (showMiniPlayer) 108.dp else NoirSpacing.lg,
                 ),
                 verticalArrangement = Arrangement.spacedBy(if (isMinimal) NoirSpacing.lg else NoirSpacing.md),
             ) {
@@ -246,13 +257,17 @@ fun ArticleDetailScreen(
                     }
                 }
 
-                // 4. Original source button near the top + Audio Listen
+                // 4. Original source button near the top + Animated 4-state Audio Listen
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(NoirSpacing.xs)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(NoirSpacing.xs),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         if (current.url.startsWith("http")) {
                             Button(
                                 onClick = { PlatformUtils.openExternalUrl(context, current.url) },
                                 shape = RoundedCornerShape(NoirRadius.control),
+                                modifier = Modifier.height(40.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = palette.accentPrimary, contentColor = palette.accentFg),
                             ) {
                                 Icon(NoirIcons.ExternalLink, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -260,19 +275,10 @@ fun ArticleDetailScreen(
                                 Text("Original Source", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold))
                             }
                         }
-                        OutlinedButton(
+                        com.aioutofbox.radar.presentation.components.NoirListenButton(
+                            phase = listenPhase,
                             onClick = { viewModel.playAudio(current) },
-                            shape = RoundedCornerShape(NoirRadius.control),
-                            border = BorderStroke(NoirStroke.hairline, palette.borderSubtle),
-                        ) {
-                            Icon(NoirIcons.AudioWave, contentDescription = null, modifier = Modifier.size(15.dp), tint = palette.accentPrimary)
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                if (audioState.currentStoryId == current.id && audioState.isPlaying) "Playing" else "Listen",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = palette.textPrimary,
-                            )
-                        }
+                        )
                     }
                 }
 
@@ -504,6 +510,48 @@ fun ArticleDetailScreen(
                 }
 
                 item { Spacer(Modifier.height(NoirSpacing.lg)) }
+            }
+
+            val miniEnter = if (NoirTheme.reducedMotion) {
+                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(0))
+            } else {
+                androidx.compose.animation.slideInVertically(
+                    initialOffsetY = { it / 2 },
+                    animationSpec = androidx.compose.animation.core.tween(220),
+                ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180))
+            }
+            val miniExit = if (NoirTheme.reducedMotion) {
+                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(0))
+            } else {
+                androidx.compose.animation.slideOutVertically(
+                    targetOffsetY = { it / 2 },
+                    animationSpec = androidx.compose.animation.core.tween(180),
+                ) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
+            }
+            androidx.compose.animation.AnimatedVisibility(
+                visible = showMiniPlayer,
+                enter = miniEnter,
+                exit = miniExit,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 14.dp),
+            ) {
+                com.aioutofbox.radar.presentation.components.NoirMiniAudioBar(
+                    title = audioState.currentTitle,
+                    isPlaying = audioState.isPlaying,
+                    isSynthesizing = audioState.isSynthesizing,
+                    progress = audioState.progress,
+                    activeVoiceLabel = audioState.activeVoiceLabel,
+                    positionMs = audioState.positionMs,
+                    durationMs = audioState.durationMs,
+                    posterUrl = audioState.currentPoster,
+                    publisher = audioState.currentPublisher,
+                    onPrev = viewModel::prevAudio,
+                    onNext = viewModel::nextAudio,
+                    onTogglePlayPause = viewModel::togglePlayPause,
+                    onOpenBriefing = onOpenBriefing,
+                    onDismiss = viewModel::dismissAudio,
+                )
             }
         }
     }

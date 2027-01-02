@@ -1,5 +1,6 @@
 package com.aioutofbox.radar.presentation.components
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -7,6 +8,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -63,6 +65,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
@@ -1363,9 +1366,283 @@ fun NoirFilterPill(
     }
 }
 
+enum class ListenButtonPhase {
+    IDLE,
+    PREPARING,
+    PLAYING,
+    PAUSED,
+}
+
 /**
- * Sleek persistent 48dp mini audio bar floating cleanly above the dock whenever
- * Briefing or Article audio is actively loaded.
+ * Pure-JVM helpers for Listen button & floating audio player state formatting.
+ */
+object NoirAudioUiHelper {
+    fun resolveListenPhase(
+        currentStoryId: String?,
+        storyId: String,
+        isPlaying: Boolean,
+        isSynthesizing: Boolean,
+    ): ListenButtonPhase {
+        if (currentStoryId != storyId) return ListenButtonPhase.IDLE
+        return when {
+            isSynthesizing -> ListenButtonPhase.PREPARING
+            isPlaying -> ListenButtonPhase.PLAYING
+            else -> ListenButtonPhase.PAUSED
+        }
+    }
+
+    fun formatVoiceShortName(activeVoiceLabel: String): String {
+        val raw = activeVoiceLabel.substringBefore('·').trim()
+        return when {
+            raw.isBlank() -> "Audio"
+            raw.startsWith("System Default", ignoreCase = true) -> "System"
+            else -> raw
+        }
+    }
+
+    fun formatMiniPlayerMeta(
+        isSynthesizing: Boolean,
+        isPlaying: Boolean,
+        positionMs: Long,
+        durationMs: Long,
+        activeVoiceLabel: String,
+    ): String {
+        val voice = formatVoiceShortName(activeVoiceLabel).uppercase()
+        return when {
+            isSynthesizing -> "PREPARING · $voice"
+            durationMs > 0L -> "${formatAudioTimeMs(positionMs)} / ${formatAudioTimeMs(durationMs)} · $voice"
+            isPlaying -> "PLAYING · $voice"
+            else -> "PAUSED · $voice"
+        }
+    }
+}
+
+/**
+ * Custom animated audio glyph:
+ * - Preparing: smooth rotating orbital arc + breathing center dot (zero generic spinner)
+ * - Playing: 4-bar asynchronous equalizer
+ * - Idle/Paused: crisp NoirIcons.AudioWave
+ * Automatically freezes cleanly when reduced-motion is enabled.
+ */
+@Composable
+fun NoirAudioActivityGlyph(
+    isPlaying: Boolean,
+    isPreparing: Boolean,
+    tint: Color,
+    modifier: Modifier = Modifier,
+) {
+    val reducedMotion = NoirTheme.reducedMotion
+    when {
+        isPreparing -> {
+            val angle by if (reducedMotion) {
+                remember { androidx.compose.runtime.mutableFloatStateOf(45f) }
+            } else {
+                val inf = rememberInfiniteTransition(label = "noir_audio_prep")
+                inf.animateFloat(
+                    initialValue = 0f,
+                    targetValue = 360f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 920, easing = LinearEasing),
+                        repeatMode = RepeatMode.Restart,
+                    ),
+                    label = "prep_rot",
+                )
+            }
+            val dotScale by if (reducedMotion) {
+                remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+            } else {
+                val inf = rememberInfiniteTransition(label = "noir_audio_prep_dot")
+                inf.animateFloat(
+                    initialValue = 0.72f,
+                    targetValue = 1.15f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 650, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "prep_dot",
+                )
+            }
+            Canvas(modifier = modifier.size(18.dp)) {
+                val strokePx = 1.9.dp.toPx()
+                drawCircle(
+                    color = tint.copy(alpha = 0.2f),
+                    radius = (size.minDimension - strokePx) / 2f,
+                    style = Stroke(width = strokePx),
+                )
+                drawArc(
+                    color = tint,
+                    startAngle = angle,
+                    sweepAngle = 215f,
+                    useCenter = false,
+                    topLeft = Offset(strokePx / 2f, strokePx / 2f),
+                    size = Size(size.width - strokePx, size.height - strokePx),
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round),
+                )
+                drawCircle(
+                    color = tint,
+                    radius = 2.1.dp.toPx() * dotScale,
+                    center = Offset(size.width / 2f, size.height / 2f),
+                )
+            }
+        }
+        isPlaying -> {
+            val h1: Float
+            val h2: Float
+            val h3: Float
+            val h4: Float
+            if (reducedMotion) {
+                h1 = 0.55f; h2 = 0.9f; h3 = 0.65f; h4 = 0.4f
+            } else {
+                val inf = rememberInfiniteTransition(label = "noir_audio_eq")
+                h1 = inf.animateFloat(
+                    initialValue = 0.28f, targetValue = 0.92f,
+                    animationSpec = infiniteRepeatable(tween(460, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse),
+                    label = "eq1",
+                ).value
+                h2 = inf.animateFloat(
+                    initialValue = 0.95f, targetValue = 0.34f,
+                    animationSpec = infiniteRepeatable(tween(610, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse),
+                    label = "eq2",
+                ).value
+                h3 = inf.animateFloat(
+                    initialValue = 0.42f, targetValue = 1.0f,
+                    animationSpec = infiniteRepeatable(tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse),
+                    label = "eq3",
+                ).value
+                h4 = inf.animateFloat(
+                    initialValue = 0.72f, targetValue = 0.26f,
+                    animationSpec = infiniteRepeatable(tween(680, easing = androidx.compose.animation.core.FastOutSlowInEasing), RepeatMode.Reverse),
+                    label = "eq4",
+                ).value
+            }
+            Canvas(modifier = modifier.size(16.dp)) {
+                val heights = floatArrayOf(h1, h2, h3, h4)
+                val barW = 2.dp.toPx()
+                val gap = (size.width - barW * 4f) / 3f
+                heights.forEachIndexed { idx, frac ->
+                    val bh = (size.height * frac.coerceIn(0.2f, 1f))
+                    val x = idx * (barW + gap)
+                    val y = (size.height - bh) / 2f
+                    drawRoundRect(
+                        color = tint,
+                        topLeft = Offset(x, y),
+                        size = Size(barW, bh),
+                        cornerRadius = CornerRadius(barW / 2f, barW / 2f),
+                    )
+                }
+            }
+        }
+        else -> {
+            Icon(
+                imageVector = NoirIcons.AudioWave,
+                contentDescription = null,
+                tint = tint,
+                modifier = modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Editorial, 4-state animated Listen button for ArticleDetailScreen.
+ * Provides instant preparing animation before playback begins, then flips smoothly into
+ * live equalizer Pause / Resume states.
+ */
+@Composable
+fun NoirListenButton(
+    phase: ListenButtonPhase,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val palette = NoirTheme.palette
+    val reducedMotion = NoirTheme.reducedMotion
+    val animMs = if (reducedMotion) 0 else 220
+
+    val containerColor by animateColorAsState(
+        targetValue = when (phase) {
+            ListenButtonPhase.PLAYING -> palette.accentPrimary
+            ListenButtonPhase.PREPARING -> palette.accentPrimary.copy(alpha = if (palette.isLight) 0.14f else 0.18f)
+            ListenButtonPhase.PAUSED -> palette.accentPrimary.copy(alpha = 0.1f)
+            ListenButtonPhase.IDLE -> if (palette.isLight) Color.White.copy(alpha = 0.72f) else palette.bgSurface
+        },
+        animationSpec = tween(animMs),
+        label = "listen_bg",
+    )
+    val contentColor by animateColorAsState(
+        targetValue = when (phase) {
+            ListenButtonPhase.PLAYING -> palette.accentFg
+            ListenButtonPhase.PREPARING -> palette.accentPrimary
+            ListenButtonPhase.PAUSED -> palette.accentPrimary
+            ListenButtonPhase.IDLE -> palette.textPrimary
+        },
+        animationSpec = tween(animMs),
+        label = "listen_fg",
+    )
+    val borderBrush = when {
+        phase == ListenButtonPhase.PREPARING && palette.isChromatic ->
+            Brush.horizontalGradient(listOf(palette.joyrideViolet, palette.joyrideCyan))
+        phase == ListenButtonPhase.PREPARING ->
+            Brush.horizontalGradient(listOf(palette.accentPrimary, palette.accentPrimary.copy(alpha = 0.65f)))
+        phase == ListenButtonPhase.PLAYING ->
+            Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
+        phase == ListenButtonPhase.PAUSED ->
+            Brush.horizontalGradient(listOf(palette.accentPrimary.copy(alpha = 0.45f), palette.accentPrimary.copy(alpha = 0.45f)))
+        else ->
+            Brush.horizontalGradient(listOf(palette.borderSubtle, palette.borderSubtle))
+    }
+
+    val shape = RoundedCornerShape(NoirRadius.control)
+    val labelText = when (phase) {
+        ListenButtonPhase.IDLE -> "Listen"
+        ListenButtonPhase.PREPARING -> "Preparing…"
+        ListenButtonPhase.PLAYING -> "Pause"
+        ListenButtonPhase.PAUSED -> "Resume"
+    }
+
+    Surface(
+        modifier = modifier
+            .height(40.dp)
+            .clip(shape)
+            .border(width = if (phase == ListenButtonPhase.PREPARING) 1.25.dp else NoirStroke.hairline, brush = borderBrush, shape = shape)
+            .clickable(enabled = phase != ListenButtonPhase.PREPARING, onClick = onClick)
+            .animateContentSize(animationSpec = tween(animMs)),
+        shape = shape,
+        color = containerColor,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            NoirAudioActivityGlyph(
+                isPlaying = phase == ListenButtonPhase.PLAYING,
+                isPreparing = phase == ListenButtonPhase.PREPARING,
+                tint = contentColor,
+            )
+            AnimatedContent(
+                targetState = labelText,
+                transitionSpec = {
+                    (fadeIn(tween(animMs)) togetherWith fadeOut(tween(animMs / 2)))
+                },
+                label = "listen_label",
+            ) { txt ->
+                Text(
+                    text = txt,
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = contentColor,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Floating MiniBar-inspired audio player overlay.
+ * Left 52dp rounded-square artwork (real story poster or subtle theme gradient),
+ * crisp title + voice/publisher subtitle, bare Prev / Play-Pause / Next transport controls
+ * (zero loud circular fills), subtle dismiss, and an inset 4dp rounded progress track that
+ * shimmers cleanly while synthesizing.
  */
 @Composable
 fun NoirMiniAudioBar(
@@ -1377,86 +1654,281 @@ fun NoirMiniAudioBar(
     onOpenBriefing: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    activeVoiceLabel: String = "System Default",
+    positionMs: Long = 0L,
+    durationMs: Long = 0L,
+    posterUrl: String = "",
+    publisher: String = "",
+    onPrev: (() -> Unit)? = null,
+    onNext: (() -> Unit)? = null,
 ) {
     val palette = NoirTheme.palette
-    val shape = RoundedCornerShape(NoirRadius.card)
-    val borderColor = if (palette.isChromatic) palette.joyrideCyan.copy(alpha = 0.55f) else palette.accentPrimary.copy(alpha = 0.45f)
+    val reducedMotion = NoirTheme.reducedMotion
+    val outerShape = RoundedCornerShape(16.dp)
+    val artShape = RoundedCornerShape(10.dp)
+
+    val surfaceColor = if (palette.isLight) {
+        palette.bgElevated.copy(alpha = 0.96f)
+    } else {
+        Color(0xFF1A1719).copy(alpha = 0.95f)
+    }
+    val borderColor = if (palette.isLight) {
+        palette.borderSubtle.copy(alpha = 0.9f)
+    } else {
+        Color.White.copy(alpha = 0.08f)
+    }
+    val progressFillBrush = if (palette.isChromatic) {
+        Brush.horizontalGradient(listOf(palette.joyrideViolet, palette.joyrideCoral))
+    } else if (palette.isLight) {
+        Brush.horizontalGradient(listOf(palette.accentPrimary, palette.semanticCrimson))
+    } else {
+        // Warm muted rose/gold editorial bar matching MiniBar reference + NOIR palette
+        Brush.horizontalGradient(listOf(palette.semanticCrimson, palette.accentPrimary))
+    }
+    val trackColor = if (palette.isLight) {
+        palette.textMuted.copy(alpha = 0.2f)
+    } else {
+        Color.White.copy(alpha = 0.14f)
+    }
+
+    val voiceShort = NoirAudioUiHelper.formatVoiceShortName(activeVoiceLabel)
+    val subtitleText = when {
+        isSynthesizing -> "Preparing · $voiceShort"
+        durationMs > 0L -> {
+            val left = publisher.takeIf { it.isNotBlank() } ?: voiceShort
+            "$left · ${formatAudioTimeMs(positionMs)} / ${formatAudioTimeMs(durationMs)}"
+        }
+        publisher.isNotBlank() -> "$publisher · $voiceShort"
+        else -> voiceShort
+    }
+
+    val shimmerFrac by if (isSynthesizing && !reducedMotion) {
+        val inf = rememberInfiniteTransition(label = "noir_minibar_shimmer")
+        inf.animateFloat(
+            initialValue = -0.35f,
+            targetValue = 1.05f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "minibar_shimmer_x",
+        )
+    } else {
+        remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    }
+
+    val animatedProgress by animateFloatAsState(
+        targetValue = progress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = if (reducedMotion) 0 else 200),
+        label = "minibar_prog",
+    )
+
+    val artworkFallbackBrush = if (palette.isChromatic) {
+        Brush.verticalGradient(listOf(palette.joyrideViolet, palette.joyrideCoral, palette.joyrideAmber))
+    } else if (palette.isLight) {
+        Brush.verticalGradient(listOf(palette.bgSurface2, palette.accentPrimary.copy(alpha = 0.45f)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFF4A2559), Color(0xFFA84C52), Color(0xFFE09F5A)))
+    }
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .widthIn(max = 360.dp)
-            .padding(horizontal = NoirSpacing.lg)
-            .clip(shape)
+            .widthIn(max = 392.dp)
+            .padding(horizontal = 16.dp)
+            .shadow(
+                elevation = if (palette.isLight) 10.dp else 14.dp,
+                shape = outerShape,
+                ambientColor = Color.Black.copy(alpha = if (palette.isLight) 0.14f else 0.42f),
+                spotColor = Color.Black.copy(alpha = if (palette.isLight) 0.12f else 0.38f),
+            )
+            .clip(outerShape)
             .clickable(onClick = onOpenBriefing),
-        shape = shape,
-        color = palette.bgElevated.copy(alpha = 0.96f),
-        border = BorderStroke(NoirStroke.hairline, borderColor),
+        shape = outerShape,
+        color = surfaceColor,
+        border = BorderStroke(1.dp, borderColor),
     ) {
-        Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
-                    .padding(start = 12.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Icon(
-                    imageVector = NoirIcons.AudioWave,
-                    contentDescription = null,
-                    tint = palette.accentPrimary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = if (isSynthesizing) "Preparing audio…" else title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.textPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(
-                    onClick = onTogglePlayPause,
-                    modifier = Modifier.size(34.dp),
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) NoirIcons.Pause else NoirIcons.Play,
-                        contentDescription = if (isPlaying) "Pause" else "Play",
-                        tint = palette.accentPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(34.dp),
-                ) {
-                    Icon(
-                        imageVector = NoirIcons.Close,
-                        contentDescription = "Close audio player",
-                        tint = palette.textSecondary,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            // Left 52dp rounded-square artwork (actual article poster or dusk gradient fallback)
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(palette.bgSurface2),
+                    .size(52.dp)
+                    .clip(artShape)
+                    .background(artworkFallbackBrush),
+                contentAlignment = Alignment.Center,
             ) {
+                if (posterUrl.startsWith("https://")) {
+                    AsyncImage(
+                        model = posterUrl,
+                        contentDescription = title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(52.dp),
+                    )
+                } else {
+                    NoirBrandEmblem(
+                        color = Color.White.copy(alpha = 0.92f),
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                if (isSynthesizing) {
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .background(Color.Black.copy(alpha = 0.44f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        NoirAudioActivityGlyph(
+                            isPlaying = false,
+                            isPreparing = true,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
+
+            // Right side: Top (title/subtitle + bare transport controls), Bottom (4dp rounded progress bar)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = title.ifBlank { "NOIR Briefing" },
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 14.sp,
+                                lineHeight = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            ),
+                            color = palette.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = subtitleText,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.5.sp,
+                                lineHeight = 14.sp,
+                            ),
+                            color = if (isSynthesizing) palette.accentPrimary else palette.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+
+                    // Minimal bare transport controls (exact MiniBar feel)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(0.dp),
+                    ) {
+                        if (onPrev != null) {
+                            IconButton(
+                                onClick = onPrev,
+                                modifier = Modifier.size(28.dp),
+                            ) {
+                                Icon(
+                                    imageVector = NoirIcons.SkipPrev,
+                                    contentDescription = "Previous",
+                                    tint = palette.textPrimary.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = onTogglePlayPause,
+                            enabled = !isSynthesizing,
+                            modifier = Modifier.size(30.dp),
+                        ) {
+                            if (isSynthesizing) {
+                                NoirAudioActivityGlyph(
+                                    isPlaying = false,
+                                    isPreparing = true,
+                                    tint = palette.accentPrimary,
+                                    modifier = Modifier.size(17.dp),
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = if (isPlaying) NoirIcons.Pause else NoirIcons.Play,
+                                    contentDescription = if (isPlaying) "Pause" else "Play",
+                                    tint = palette.textPrimary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                        if (onNext != null) {
+                            IconButton(
+                                onClick = onNext,
+                                modifier = Modifier.size(28.dp),
+                            ) {
+                                Icon(
+                                    imageVector = NoirIcons.SkipNext,
+                                    contentDescription = "Next",
+                                    tint = palette.textPrimary.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                        IconButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.size(24.dp),
+                        ) {
+                            Icon(
+                                imageVector = NoirIcons.Close,
+                                contentDescription = "Dismiss player",
+                                tint = palette.textMuted.copy(alpha = 0.72f),
+                                modifier = Modifier.size(13.dp),
+                            )
+                        }
+                    }
+                }
+
+                // Bottom 4dp rounded progress track aligned directly under title & controls
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(progress.coerceIn(0f, 1f))
-                        .height(2.dp)
-                        .background(
-                            if (palette.isChromatic) {
-                                Brush.horizontalGradient(listOf(palette.joyrideViolet, palette.joyrideCyan))
-                            } else {
-                                Brush.horizontalGradient(listOf(palette.accentPrimary, palette.accentPrimary))
-                            },
-                        ),
-                )
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(trackColor),
+                ) {
+                    if (isSynthesizing) {
+                        Canvas(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp),
+                        ) {
+                            val segW = size.width * 0.34f
+                            val startX = if (reducedMotion) (size.width - segW) / 2f else shimmerFrac * size.width
+                            drawRoundRect(
+                                brush = progressFillBrush,
+                                topLeft = Offset(startX, 0f),
+                                size = Size(segW, size.height),
+                                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+                            )
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(animatedProgress)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(progressFillBrush),
+                        )
+                    }
+                }
             }
         }
     }

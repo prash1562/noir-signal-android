@@ -759,9 +759,22 @@ class ArticleViewModel @Inject constructor(
     }
 
     fun playAudio(story: Story) {
+        val st = audioController.state.value
+        if (st.currentStoryId == story.id) {
+            if (st.isSynthesizing) return
+            if (st.error == null && st.durationMs > 0L) {
+                audioController.togglePlayPause()
+                return
+            }
+        }
         viewModelScope.launch { prefsStore.incrementBriefingListenCount() }
         audioController.playStory(story)
     }
+
+    fun togglePlayPause() = audioController.togglePlayPause()
+    fun prevAudio() = audioController.previous()
+    fun nextAudio() = audioController.next()
+    fun dismissAudio() = audioController.dismiss()
 }
 
 @HiltViewModel

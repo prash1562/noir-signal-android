@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -443,16 +444,46 @@ private fun NoirSignalRootApp(
                             modifier = Modifier.align(Alignment.BottomCenter),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            androidx.compose.animation.AnimatedVisibility(visible = showMiniPlayer) {
-                                com.aioutofbox.radar.presentation.components.NoirMiniAudioBar(
-                                    title = audioMiniState.currentTitle,
-                                    isPlaying = audioMiniState.isPlaying,
-                                    isSynthesizing = audioMiniState.isSynthesizing,
-                                    progress = audioMiniState.progress,
-                                    onTogglePlayPause = mainVm.audioController::togglePlayPause,
-                                    onOpenBriefing = { navController.navigate(NoirRoutes.BRIEFING) { launchSingleTop = true } },
-                                    onDismiss = mainVm.audioController::dismiss,
-                                )
+                            val miniEnter = if (prefs.reducedMotion) {
+                                androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(0))
+                            } else {
+                                androidx.compose.animation.slideInVertically(
+                                    initialOffsetY = { it / 2 },
+                                    animationSpec = androidx.compose.animation.core.tween(220),
+                                ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180))
+                            }
+                            val miniExit = if (prefs.reducedMotion) {
+                                androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(0))
+                            } else {
+                                androidx.compose.animation.slideOutVertically(
+                                    targetOffsetY = { it / 2 },
+                                    animationSpec = androidx.compose.animation.core.tween(180),
+                                ) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140))
+                            }
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = showMiniPlayer,
+                                enter = miniEnter,
+                                exit = miniExit,
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    com.aioutofbox.radar.presentation.components.NoirMiniAudioBar(
+                                        title = audioMiniState.currentTitle,
+                                        isPlaying = audioMiniState.isPlaying,
+                                        isSynthesizing = audioMiniState.isSynthesizing,
+                                        progress = audioMiniState.progress,
+                                        activeVoiceLabel = audioMiniState.activeVoiceLabel,
+                                        positionMs = audioMiniState.positionMs,
+                                        durationMs = audioMiniState.durationMs,
+                                        posterUrl = audioMiniState.currentPoster,
+                                        publisher = audioMiniState.currentPublisher,
+                                        onPrev = mainVm.audioController::previous,
+                                        onNext = mainVm.audioController::next,
+                                        onTogglePlayPause = mainVm.audioController::togglePlayPause,
+                                        onOpenBriefing = { navController.navigate(NoirRoutes.BRIEFING) { launchSingleTop = true } },
+                                        onDismiss = mainVm.audioController::dismiss,
+                                    )
+                                    androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+                                }
                             }
                             NoirFloatingDock(
                                 selectedIndex = currentDockIndex,
@@ -621,6 +652,7 @@ private fun NoirSignalRootApp(
                     ArticleDetailScreen(
                         onOpenRelated = { navController.navigate(NoirRoutes.articleRoute(it.id)) },
                         onBack = { navController.popBackStack() },
+                        onOpenBriefing = { navController.navigate(NoirRoutes.BRIEFING) { launchSingleTop = true } },
                     )
                 }
             }
