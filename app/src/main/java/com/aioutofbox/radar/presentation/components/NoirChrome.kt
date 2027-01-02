@@ -1659,6 +1659,8 @@ fun NoirMiniAudioBar(
     durationMs: Long = 0L,
     posterUrl: String = "",
     publisher: String = "",
+    chunkIndex: Int = 0,
+    chunkCount: Int = 0,
     onPrev: (() -> Unit)? = null,
     onNext: (() -> Unit)? = null,
 ) {
@@ -1692,14 +1694,15 @@ fun NoirMiniAudioBar(
     }
 
     val voiceShort = NoirAudioUiHelper.formatVoiceShortName(activeVoiceLabel)
+    val partSuffix = if (chunkCount > 1) " · Part ${chunkIndex + 1}/$chunkCount" else ""
     val subtitleText = when {
-        isSynthesizing -> "Preparing · $voiceShort"
+        isSynthesizing -> "Preparing · $voiceShort$partSuffix"
         durationMs > 0L -> {
             val left = publisher.takeIf { it.isNotBlank() } ?: voiceShort
-            "$left · ${formatAudioTimeMs(positionMs)} / ${formatAudioTimeMs(durationMs)}"
+            "$left$partSuffix · ${formatAudioTimeMs(positionMs)} / ${formatAudioTimeMs(durationMs)}"
         }
-        publisher.isNotBlank() -> "$publisher · $voiceShort"
-        else -> voiceShort
+        publisher.isNotBlank() -> "$publisher$partSuffix · $voiceShort"
+        else -> "$voiceShort$partSuffix"
     }
 
     val shimmerFrac by if (isSynthesizing && !reducedMotion) {

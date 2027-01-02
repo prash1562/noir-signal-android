@@ -546,6 +546,8 @@ fun ArticleDetailScreen(
                     durationMs = audioState.durationMs,
                     posterUrl = audioState.currentPoster,
                     publisher = audioState.currentPublisher,
+                    chunkIndex = audioState.chunkIndex,
+                    chunkCount = audioState.chunkCount,
                     onPrev = viewModel::prevAudio,
                     onNext = viewModel::nextAudio,
                     onTogglePlayPause = viewModel::togglePlayPause,

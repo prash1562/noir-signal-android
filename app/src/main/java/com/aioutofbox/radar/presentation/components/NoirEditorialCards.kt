@@ -167,6 +167,30 @@ private fun iconForMetric(kind: String): ImageVector = when (kind) {
 }
 
 /**
+ * Pure-JVM helpers ensuring thumbnail-free article cards display a meaningful 4–5 line brief
+ * instead of looking bare or headline-only.
+ */
+object EditorialCardSummaryHelper {
+    fun maxSummaryLines(
+        hasThumbnail: Boolean,
+        withImageLines: Int = 2,
+        withoutImageLines: Int = 5,
+    ): Int = if (hasThumbnail) withImageLines else withoutImageLines
+
+    fun resolveSummary(story: Story): String {
+        val raw = story.summary.trim()
+        if (raw.isNotBlank() && !raw.equals(story.title.trim(), ignoreCase = true)) {
+            return raw
+        }
+        val why = story.whyItMatters.trim()
+        if (why.isNotBlank() && !why.startsWith("Authors:") && !why.equals(story.title.trim(), ignoreCase = true)) {
+            return why
+        }
+        return ""
+    }
+}
+
+/**
  * Dispatches any story to its distinct editorial card layout built on the reference card frame:
  * concentric rounded outer shell, 16:9 / original-ratio inset thumbnail, title + inline verified seal,
  * concise description, two compact icon metrics, and soft `Save +` / `Saved` pill CTA.
@@ -577,12 +601,13 @@ fun FeaturedIntelligenceCard(
                     }
                 }
                 HeadlineWithSeal(story = story, fontSizeSp = 24f, lineHeightSp = 29f, maxLines = 3)
-                if (story.summary.isNotBlank()) {
+                val featSummary = EditorialCardSummaryHelper.resolveSummary(story)
+                if (featSummary.isNotBlank()) {
                     Text(
-                        text = story.summary,
+                        text = featSummary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.textMuted,
-                        maxLines = 3,
+                        maxLines = EditorialCardSummaryHelper.maxSummaryLines(story.poster.startsWith("https://"), withImageLines = 3, withoutImageLines = 5),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -662,12 +687,13 @@ fun StandardSignalCard(
                         }
                     }
                     HeadlineWithSeal(story = story, fontSizeSp = 20f, lineHeightSp = 25f, maxLines = 2)
-                    if (story.summary.isNotBlank()) {
+                    val stdSummary = EditorialCardSummaryHelper.resolveSummary(story)
+                    if (stdSummary.isNotBlank()) {
                         Text(
-                            text = story.summary,
+                            text = stdSummary,
                             style = MaterialTheme.typography.bodyMedium,
                             color = palette.textMuted,
-                            maxLines = 2,
+                            maxLines = EditorialCardSummaryHelper.maxSummaryLines(story.poster.startsWith("https://"), withImageLines = 2, withoutImageLines = 5),
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
@@ -747,12 +773,13 @@ fun ResearchPaperCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (story.summary.isNotBlank()) {
+                val paperSummary = EditorialCardSummaryHelper.resolveSummary(story)
+                if (paperSummary.isNotBlank()) {
                     Text(
-                        story.summary,
+                        paperSummary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.textMuted,
-                        maxLines = 2,
+                        maxLines = EditorialCardSummaryHelper.maxSummaryLines(story.poster.startsWith("https://"), withImageLines = 2, withoutImageLines = 5),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -811,12 +838,13 @@ fun GitHubRepoCard(
                     }
                 }
                 HeadlineWithSeal(story = story, fontSizeSp = 19f, lineHeightSp = 24f, maxLines = 2)
-                if (story.summary.isNotBlank()) {
+                val ghSummary = EditorialCardSummaryHelper.resolveSummary(story)
+                if (ghSummary.isNotBlank()) {
                     Text(
-                        story.summary,
+                        ghSummary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.textMuted,
-                        maxLines = 2,
+                        maxLines = EditorialCardSummaryHelper.maxSummaryLines(story.poster.startsWith("https://"), withImageLines = 2, withoutImageLines = 5),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -918,12 +946,13 @@ fun ModelLaunchCard(
                     }
                 }
                 HeadlineWithSeal(story = story, fontSizeSp = 20f, lineHeightSp = 25f, maxLines = 2)
-                if (story.summary.isNotBlank()) {
+                val modelSummary = EditorialCardSummaryHelper.resolveSummary(story)
+                if (modelSummary.isNotBlank()) {
                     Text(
-                        story.summary,
+                        modelSummary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.textMuted,
-                        maxLines = 2,
+                        maxLines = EditorialCardSummaryHelper.maxSummaryLines(story.poster.startsWith("https://"), withImageLines = 2, withoutImageLines = 5),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1054,12 +1083,13 @@ fun BreakingUpdateCard(
                     }
                 }
                 HeadlineWithSeal(story = story, fontSizeSp = 21f, lineHeightSp = 26f, maxLines = 3)
-                if (story.summary.isNotBlank()) {
+                val brkSummary = EditorialCardSummaryHelper.resolveSummary(story)
+                if (brkSummary.isNotBlank()) {
                     Text(
-                        story.summary,
+                        brkSummary,
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.textMuted,
-                        maxLines = 3,
+                        maxLines = EditorialCardSummaryHelper.maxSummaryLines(story.poster.startsWith("https://"), withImageLines = 3, withoutImageLines = 5),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -1462,13 +1492,17 @@ fun MinimalStoryRow(
                     maxLines = if (isLead) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                val summaryLine = story.summary.trim()
-                if (summaryLine.isNotEmpty() && isLead) {
+                val summaryLine = EditorialCardSummaryHelper.resolveSummary(story)
+                if (summaryLine.isNotEmpty()) {
                     Text(
                         text = summaryLine,
                         style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
                         color = palette.textSecondary,
-                        maxLines = 2,
+                        maxLines = EditorialCardSummaryHelper.maxSummaryLines(
+                            hasThumbnail = story.poster.startsWith("https://"),
+                            withImageLines = 2,
+                            withoutImageLines = 4,
+                        ),
                         overflow = TextOverflow.Ellipsis,
                     )
                 }

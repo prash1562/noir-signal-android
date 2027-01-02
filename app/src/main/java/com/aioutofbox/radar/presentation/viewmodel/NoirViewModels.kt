@@ -195,8 +195,11 @@ class MainViewModel @Inject constructor(
     private val _briefingMinutes = MutableStateFlow(5)
     val briefingMinutes: StateFlow<Int> = _briefingMinutes.asStateFlow()
 
-    val briefingSections: StateFlow<List<BriefingSection>> = combine(stories, _briefingMinutes) { list, mins ->
-        EditorialEngines.buildBriefing(list, mins)
+    private val _briefingUnreadOnly = MutableStateFlow(false)
+    val briefingUnreadOnly: StateFlow<Boolean> = _briefingUnreadOnly.asStateFlow()
+
+    val briefingSections: StateFlow<List<BriefingSection>> = combine(stories, _briefingMinutes, _briefingUnreadOnly) { list, mins, unreadOnly ->
+        EditorialEngines.buildBriefing(list, mins, unreadOnly)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _searchQuery = MutableStateFlow("")
@@ -583,12 +586,23 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    fun setBriefingUnreadOnly(unreadOnly: Boolean) {
+        _briefingUnreadOnly.value = unreadOnly
+    }
+
     fun playBriefing() {
         val queue = briefingSections.value.flatMap { it.stories }.distinctBy { it.id }
         if (queue.isEmpty()) {
             _toastMessage.value = "No stories available for briefing"
             return
         }
+        viewModelScope.launch { prefsStore.incrementBriefingListenCount() }
+        audioController.playQueue(queue, 0)
+    }
+
+    fun playBriefingSection(section: BriefingSection) {
+        val queue = section.stories.distinctBy { it.id }
+        if (queue.isEmpty()) return
         viewModelScope.launch { prefsStore.incrementBriefingListenCount() }
         audioController.playQueue(queue, 0)
     }

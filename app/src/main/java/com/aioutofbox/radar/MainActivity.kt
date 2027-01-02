@@ -476,6 +476,8 @@ private fun NoirSignalRootApp(
                                         durationMs = audioMiniState.durationMs,
                                         posterUrl = audioMiniState.currentPoster,
                                         publisher = audioMiniState.currentPublisher,
+                                        chunkIndex = audioMiniState.chunkIndex,
+                                        chunkCount = audioMiniState.chunkCount,
                                         onPrev = mainVm.audioController::previous,
                                         onNext = mainVm.audioController::next,
                                         onTogglePlayPause = mainVm.audioController::togglePlayPause,
@@ -518,6 +520,7 @@ private fun NoirSignalRootApp(
 
                 composable(NoirRoutes.BRIEFING) {
                     val briefingMins by mainVm.briefingMinutes.collectAsState()
+                    val briefingUnreadOnly by mainVm.briefingUnreadOnly.collectAsState()
                     val briefingSections by mainVm.briefingSections.collectAsState()
                     val audioState by mainVm.audioState.collectAsState()
                     val voiceState by mainVm.kittenVoiceState.collectAsState()
@@ -543,6 +546,9 @@ private fun NoirSignalRootApp(
                         onDeleteVoice = mainVm::deleteKittenVoice,
                         onSelectKittenVoice = mainVm::selectKittenVoice,
                         onSelectSystemVoice = mainVm::selectSystemVoice,
+                        unreadOnly = briefingUnreadOnly,
+                        onToggleUnreadOnly = mainVm::setBriefingUnreadOnly,
+                        onPlaySection = mainVm::playBriefingSection,
                     )
                 }
 
